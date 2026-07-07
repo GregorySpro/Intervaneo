@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo — Nouvelle intervention</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; display: flex; background: #F3EFE8; min-height: 100vh; }
+.sidebar { width: 240px; background: #0D0F17; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100%; z-index: 10; }
+.sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; gap: 10px; }
+.wordmark { color: #fff; font-size: 14px; font-weight: 700; }
+.sidebar-section { padding: 8px 12px; margin-top: 8px; }
+.sidebar-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.22); padding: 0 8px; margin-bottom: 6px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,.4); text-decoration: none; border-left: 2px solid transparent; margin-bottom: 2px; transition: all .15s; }
+.nav-item:hover { background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); }
+.nav-item.active { background: rgba(255,85,51,.12); color: #FF5533; border-left-color: #FF5533; font-weight: 600; }
+.sidebar-user { margin-top: auto; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; gap: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,85,51,.25); color: #FF5533; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+.user-name { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); }
+.user-role { font-size: 11px; color: rgba(255,255,255,.3); }
+.main { margin-left: 240px; flex: 1; padding: 40px; }
+
+/* Page header */
+.back-row { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+.back-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: #A09C95; text-decoration: none; }
+.back-btn:hover { color: #0D0F17; }
+.page-title { font-size: 26px; font-weight: 900; letter-spacing: -.03em; color: #0D0F17; }
+.page-sub { font-size: 13px; color: #A09C95; margin-top: 4px; }
+
+/* Layout */
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+
+/* Sections */
+.section {
+  background: #fff; border-radius: 16px; padding: 28px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04);
+  margin-bottom: 16px;
+}
+.section-title { font-size: 13px; font-weight: 800; color: #0D0F17; letter-spacing: -.01em; margin-bottom: 20px; text-transform: uppercase; font-size: 11px; letter-spacing: .06em; color: #A09C95; }
+.field { margin-bottom: 16px; }
+.field:last-child { margin-bottom: 0; }
+.field label { display: block; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #6B6864; margin-bottom: 7px; }
+.field input, .field textarea, .field select {
+  width: 100%; padding: 12px 14px; background: #FAFAF7;
+  border: 1.5px solid #E8E4DC; border-radius: 10px;
+  font-size: 13px; color: #0D0F17; outline: none; transition: border-color .2s;
+  font-family: inherit;
+}
+.field input:focus, .field textarea:focus { border-color: #FF5533; background: #fff; }
+.field textarea { resize: none; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row3 { display: grid; grid-template-columns: 120px 1fr; gap: 12px; }
+
+/* Client search */
+.client-search-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.new-client-btn { font-size: 12px; font-weight: 700; color: #FF5533; background: none; border: none; cursor: pointer; }
+.client-results { border: 1.5px solid #E8E4DC; border-radius: 10px; overflow: hidden; }
+.client-result { padding: 12px 14px; cursor: pointer; transition: background .1s; border-bottom: 1px solid #F0EDE6; }
+.client-result:last-child { border-bottom: none; }
+.client-result:hover { background: #FAFAF7; }
+.client-result.selected { background: #FFF5F2; border-left: 3px solid #FF5533; }
+.client-name { font-size: 13px; font-weight: 600; color: #0D0F17; }
+.client-sub { font-size: 11px; color: #A09C95; margin-top: 2px; }
+.info-hint { display: flex; align-items: center; gap: 8px; padding: 10px 12px; background: #FFF5F2; border: 1px solid #FFD8CF; border-radius: 8px; margin-bottom: 14px; font-size: 12px; color: #CC4422; }
+
+/* Tech selection */
+.tech-option {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  border: 1.5px solid #E8E4DC; border-radius: 10px; cursor: pointer;
+  margin-bottom: 8px; transition: all .15s;
+}
+.tech-option:last-child { margin-bottom: 0; }
+.tech-option:hover { border-color: #D0CCC4; background: #FAFAF7; }
+.tech-option.selected { border-color: #FF5533; background: #FFF5F2; }
+.tech-option input[type=radio] { display: none; }
+.tech-avatar { width: 36px; height: 36px; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; }
+.tech-info { flex: 1; }
+.tech-name { font-size: 13px; font-weight: 600; color: #0D0F17; }
+.tech-avail { font-size: 11px; color: #A09C95; margin-top: 2px; }
+.tech-check { width: 18px; height: 18px; border-radius: 50%; border: 2px solid #E8E4DC; display: flex; align-items: center; justify-content: center; }
+.tech-option.selected .tech-check { background: #FF5533; border-color: #FF5533; }
+
+/* Summary card */
+.summary-card { background: #fff; border-radius: 16px; padding: 24px; box-shadow: 0 1px 3px rgba(0,0,0,.05); position: sticky; top: 32px; }
+.summary-title { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #A09C95; margin-bottom: 18px; }
+.summary-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; border-bottom: 1px solid #F0EDE6; }
+.summary-row:last-of-type { border-bottom: none; }
+.summary-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.summary-key { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #A09C95; }
+.summary-val { font-size: 13px; font-weight: 600; color: #0D0F17; margin-top: 2px; }
+.summary-val-sub { font-size: 11px; color: #A09C95; margin-top: 1px; }
+
+.notif-hint { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding: 10px 12px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 8px; font-size: 11px; color: #15803D; }
+
+.actions { display: flex; align-items: center; justify-content: space-between; margin-top: 20px; }
+.btn-cancel { font-size: 13px; color: #A09C95; background: none; border: none; cursor: pointer; }
+.btn-cancel:hover { color: #0D0F17; }
+.btn-submit { display: inline-flex; align-items: center; gap: 7px; background: #FF5533; color: #fff; border: none; border-radius: 10px; padding: 13px 22px; font-size: 14px; font-weight: 800; cursor: pointer; transition: background .15s; }
+.btn-submit:hover { background: #E8481F; }
+
+/* Toast */
+.toast { display: none; position: fixed; bottom: 28px; right: 28px; background: #0D0F17; color: #fff; padding: 14px 18px; border-radius: 12px; font-size: 13px; font-weight: 600; align-items: center; gap: 10px; box-shadow: 0 8px 32px rgba(0,0,0,.2); z-index: 100; }
+.toast-dot { width: 8px; height: 8px; border-radius: 50%; background: #10B981; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg width="34" height="34" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="10" fill="#FF5533"/><line x1="11" y1="27" x2="27" y2="11" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/><circle cx="11" cy="27" r="4.5" stroke="white" stroke-width="2.5" fill="none"/><circle cx="27" cy="11" r="5.5" fill="white"/><circle cx="27" cy="11" r="2.5" fill="#FF5533"/></svg>
+    <span class="wordmark">intervaneo</span>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Principal</div>
+    <a href="dashboard.html" class="nav-item"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="2"/></svg>Vue d'ensemble</a>
+    <a href="interventions-list.html" class="nav-item active"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6m-6 4h4"/></svg>Interventions</a>
+    <a href="#" class="nav-item"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Clients</a>
+    <a href="technicians-list.html" class="nav-item"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Équipe</a>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-avatar">MM</div>
+    <div><div class="user-name">Marie Martin</div><div class="user-role">Manager</div></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="back-row">
+    <a href="interventions-list.html" class="back-btn">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      Retour aux interventions
+    </a>
+  </div>
+  <h1 class="page-title" style="margin-bottom:4px">Nouvelle intervention</h1>
+  <p class="page-sub" style="margin-bottom:32px">Remplissez les champs pour créer et assigner l'intervention.</p>
+
+  <div class="layout">
+    <div>
+      <!-- Général -->
+      <div class="section">
+        <div class="section-title">Informations générales</div>
+        <div class="field">
+          <label>Titre <span style="color:#FF5533">*</span></label>
+          <input type="text" value="Réparation chaudière" />
+        </div>
+        <div class="field">
+          <label>Description</label>
+          <textarea rows="3">Chaudière en panne depuis ce matin. Plus de chauffage ni d'eau chaude. Odeur de brûlé signalée.</textarea>
+        </div>
+        <div class="field-row">
+          <div class="field" style="margin-bottom:0"><label>Date <span style="color:#FF5533">*</span></label><input type="date" value="2026-07-07" /></div>
+          <div class="field" style="margin-bottom:0"><label>Heure <span style="color:#FF5533">*</span></label><input type="time" value="09:00" /></div>
+        </div>
+      </div>
+
+      <!-- Client -->
+      <div class="section">
+        <div class="client-search-row">
+          <div class="section-title" style="margin-bottom:0">Client</div>
+          <button class="new-client-btn">+ Nouveau client</button>
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <input type="text" placeholder="Rechercher par nom ou email…" value="Sophie" />
+        </div>
+        <div class="client-results">
+          <div class="client-result selected">
+            <div class="client-name">Sophie Bernard</div>
+            <div class="client-sub">sophie@email.fr · 12 rue de la Paix, Paris 75001</div>
+          </div>
+          <div class="client-result">
+            <div class="client-name">Sophie Legrand</div>
+            <div class="client-sub">sophie.l@mail.fr · 8 avenue Foch, Lyon</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Adresse -->
+      <div class="section">
+        <div class="section-title">Adresse d'intervention</div>
+        <div class="info-hint">
+          <svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          Adresse pré-remplie depuis la fiche client — modifiable si besoin.
+        </div>
+        <div class="field"><label>Adresse <span style="color:#FF5533">*</span></label><input type="text" value="12 rue de la Paix" /></div>
+        <div class="field-row3">
+          <div class="field" style="margin-bottom:0"><label>Code postal</label><input type="text" value="75001" /></div>
+          <div class="field" style="margin-bottom:0"><label>Ville</label><input type="text" value="Paris" /></div>
+        </div>
+        <div class="field" style="margin-top:12px"><label>Notes d'accès</label><input type="text" placeholder="Code d'entrée, sonnette, étage…" /></div>
+      </div>
+
+      <!-- Technicien -->
+      <div class="section">
+        <div class="section-title">Technicien assigné</div>
+        <label class="tech-option selected" onclick="selectTech(this)">
+          <input type="radio" name="tech" checked />
+          <div class="tech-avatar" style="background:#E0E7FF;color:#4F46E5">TD</div>
+          <div class="tech-info"><div class="tech-name">Thomas Dubois</div><div class="tech-avail">2 interventions · Disponible à 12h</div></div>
+          <div class="tech-check"><svg width="10" height="10" fill="white" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5"/></svg></div>
+        </label>
+        <label class="tech-option" onclick="selectTech(this)">
+          <input type="radio" name="tech" />
+          <div class="tech-avatar" style="background:#D1FAE5;color:#065F46">PL</div>
+          <div class="tech-info"><div class="tech-name">Pierre Lefèvre</div><div class="tech-avail">1 intervention · Disponible maintenant</div></div>
+          <div class="tech-check"></div>
+        </label>
+        <label class="tech-option" onclick="selectTech(this)">
+          <input type="radio" name="tech" />
+          <div class="tech-avatar" style="background:#EDE9FE;color:#6D28D9">AL</div>
+          <div class="tech-info"><div class="tech-name">Antoine Lambert</div><div class="tech-avail">0 intervention · Libre toute la journée</div></div>
+          <div class="tech-check"></div>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button class="btn-cancel" onclick="window.location.href='interventions-list.html'">Annuler</button>
+        <button class="btn-submit" onclick="handleCreate()">
+          <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+          Créer l'intervention
+        </button>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-card">
+      <div class="summary-title">Résumé</div>
+      <div class="summary-row">
+        <div class="summary-icon" style="background:#FFF0EC"><svg width="12" height="12" fill="none" stroke="#FF5533" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/></svg></div>
+        <div><div class="summary-key">Titre</div><div class="summary-val">Réparation chaudière</div></div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-icon" style="background:#EEF2FF"><svg width="12" height="12" fill="none" stroke="#6366F1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg></div>
+        <div><div class="summary-key">Date</div><div class="summary-val">Mardi 7 juil. · 09:00</div></div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-icon" style="background:#F0FDF4"><svg width="12" height="12" fill="none" stroke="#10B981" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div>
+        <div><div class="summary-key">Client</div><div class="summary-val">Sophie Bernard</div><div class="summary-val-sub">12 rue de la Paix, Paris</div></div>
+      </div>
+      <div class="summary-row">
+        <div class="summary-icon" style="background:#E0E7FF"><svg width="12" height="12" fill="none" stroke="#4F46E5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg></div>
+        <div><div class="summary-key">Technicien</div><div class="summary-val">Thomas Dubois</div></div>
+      </div>
+      <div class="notif-hint">
+        <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        Notification push envoyée à Thomas Dubois à la création
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast">
+  <div class="toast-dot"></div>
+  Intervention créée avec succès !
+</div>
+
+<script>
+function selectTech(el) {
+  document.querySelectorAll('.tech-option').forEach(o => {
+    o.classList.remove('selected');
+    o.querySelector('.tech-check').innerHTML = '';
+  });
+  el.classList.add('selected');
+  el.querySelector('.tech-check').innerHTML = '<svg width="10" height="10" fill="white" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+function handleCreate() {
+  const t = document.getElementById('toast');
+  t.style.display = 'flex';
+  setTimeout(() => { window.location.href = 'intervention-detail.html'; }, 1200);
+}
+</script>
+</body>
+</html>

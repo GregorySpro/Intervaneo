@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo — Équipe</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; display: flex; background: #F3EFE8; min-height: 100vh; }
+.sidebar { width: 240px; background: #0D0F17; display: flex; flex-direction: column; position: fixed; top: 0; left: 0; height: 100%; z-index: 10; }
+.sidebar-logo { padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; gap: 10px; }
+.wordmark { color: #fff; font-size: 14px; font-weight: 700; }
+.sidebar-section { padding: 8px 12px; margin-top: 8px; }
+.sidebar-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.22); padding: 0 8px; margin-bottom: 6px; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; font-size: 13px; color: rgba(255,255,255,.4); text-decoration: none; border-left: 2px solid transparent; margin-bottom: 2px; }
+.nav-item.active { background: rgba(255,85,51,.12); color: #FF5533; border-left-color: #FF5533; font-weight: 600; }
+.sidebar-user { margin-top: auto; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; gap: 10px; }
+.user-avatar { width: 32px; height: 32px; border-radius: 8px; background: rgba(255,85,51,.25); color: #FF5533; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; }
+.user-name { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); }
+.user-role { font-size: 11px; color: rgba(255,255,255,.3); }
+.main { margin-left: 240px; flex: 1; padding: 40px; }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 28px; }
+.page-title { font-size: 26px; font-weight: 900; letter-spacing: -.03em; color: #0D0F17; }
+.page-sub { font-size: 13px; color: #A09C95; margin-top: 4px; }
+.btn-primary { display: inline-flex; align-items: center; gap: 7px; background: #FF5533; color: #fff; border: none; border-radius: 10px; padding: 11px 18px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.btn-primary:hover { background: #E8481F; }
+
+.stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 28px; }
+.stat-mini { background: #fff; border-radius: 12px; padding: 16px 20px; box-shadow: 0 1px 3px rgba(0,0,0,.05); }
+.stat-val { font-size: 22px; font-weight: 900; letter-spacing: -.02em; color: #0D0F17; }
+.stat-lbl { font-size: 11px; color: #A09C95; margin-top: 3px; font-weight: 500; }
+
+.toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 18px; }
+.search-wrap { position: relative; flex: 1; max-width: 280px; }
+.search-wrap svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #A09C95; pointer-events: none; }
+.search-wrap input { width: 100%; padding: 10px 12px 10px 36px; background: #fff; border: 1.5px solid #E8E4DC; border-radius: 10px; font-size: 13px; color: #0D0F17; outline: none; }
+.search-wrap input:focus { border-color: #FF5533; }
+.filter-btn { padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid #E8E4DC; background: #fff; color: #6B6864; transition: all .15s; }
+.filter-btn.active { background: #0D0F17; color: #fff; border-color: #0D0F17; }
+
+.tech-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+.tech-card { background: #fff; border-radius: 16px; padding: 22px; box-shadow: 0 1px 3px rgba(0,0,0,.05), 0 2px 8px rgba(0,0,0,.04); transition: box-shadow .15s, transform .1s; }
+.tech-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.1); transform: translateY(-2px); }
+.tc-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.tech-av { width: 48px; height: 48px; border-radius: 13px; display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; }
+.avail { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+.avail::before { content:''; width: 5px; height: 5px; border-radius: 50%; }
+.avail.free { background: #D1FAE5; color: #065F46; } .avail.free::before { background: #10B981; }
+.avail.busy { background: #FEF3C7; color: #92400E; } .avail.busy::before { background: #F59E0B; }
+.avail.offline { background: #F1F5F9; color: #64748B; } .avail.offline::before { background: #94A3B8; }
+.tech-nm { font-size: 16px; font-weight: 800; color: #0D0F17; letter-spacing: -.01em; }
+.tech-role { font-size: 12px; color: #A09C95; margin-top: 2px; }
+.tc-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; border-top: 1px solid #F0EDE6; padding-top: 14px; }
+.tc-sv { font-size: 18px; font-weight: 900; color: #0D0F17; }
+.tc-sl { font-size: 10px; color: #A09C95; font-weight: 500; margin-top: 2px; }
+.tc-footer { display: flex; gap: 8px; }
+.tc-btn { flex: 1; display: flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid #E8E4DC; background: #fff; color: #3D3A35; white-space: nowrap; }
+.tc-btn:hover { background: #FAFAF7; }
+.tc-btn.primary { background: #FF5533; color: #fff; border-color: #FF5533; }
+.tc-btn.primary:hover { background: #E8481F; }
+.inactive { opacity: .55; }
+
+/* Invite modal */
+.modal-bg { display:none; position:fixed; inset:0; background:rgba(13,15,23,.5); z-index:50; align-items:center; justify-content:center; }
+.modal-bg.open { display:flex; }
+.modal { background:#fff; border-radius:18px; padding:28px; width:440px; }
+.modal-title { font-size:20px; font-weight:900; color:#0D0F17; margin-bottom:6px; }
+.modal-sub { font-size:13px; color:#A09C95; margin-bottom:22px; }
+.field { margin-bottom:14px; }
+.field label { display:block; font-size:12px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#6B6864; margin-bottom:7px; }
+.field input { width:100%; padding:12px 14px; background:#FAFAF7; border:1.5px solid #E8E4DC; border-radius:10px; font-size:13px; color:#0D0F17; outline:none; }
+.field input:focus { border-color:#FF5533; background:#fff; }
+.role-row { display:flex; gap:8px; }
+.role-opt { flex:1; padding:10px; border:1.5px solid #E8E4DC; border-radius:10px; text-align:center; cursor:pointer; font-size:13px; font-weight:600; color:#3D3A35; }
+.role-opt.sel { border-color:#FF5533; background:#FFF5F2; color:#FF5533; }
+.modal-foot { display:flex; justify-content:space-between; align-items:center; margin-top:22px; }
+.btn-mc { background:none; border:none; font-size:13px; color:#A09C95; cursor:pointer; }
+.btn-send { background:#FF5533; color:#fff; border:none; border-radius:10px; padding:12px 24px; font-size:13px; font-weight:800; cursor:pointer; }
+</style>
+</head>
+<body>
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg width="34" height="34" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="10" fill="#FF5533"/><line x1="11" y1="27" x2="27" y2="11" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/><circle cx="11" cy="27" r="4.5" stroke="white" stroke-width="2.5" fill="none"/><circle cx="27" cy="11" r="5.5" fill="white"/><circle cx="27" cy="11" r="2.5" fill="#FF5533"/></svg>
+    <span class="wordmark">intervaneo</span>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Principal</div>
+    <a href="dashboard.html" class="nav-item"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="2"/></svg>Vue d'ensemble</a>
+    <a href="interventions-list.html" class="nav-item"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6m-6 4h4"/></svg>Interventions</a>
+    <a href="#" class="nav-item"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Clients</a>
+    <a href="technicians-list.html" class="nav-item active"><svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>Équipe</a>
+  </div>
+  <div class="sidebar-user">
+    <div class="user-avatar">MM</div>
+    <div><div class="user-name">Marie Martin</div><div class="user-role">Manager</div></div>
+  </div>
+</aside>
+
+<main class="main">
+  <div class="page-header">
+    <div><h1 class="page-title">Équipe</h1><p class="page-sub">4 techniciens actifs · 2 disponibles maintenant</p></div>
+    <button class="btn-primary" onclick="openInvite()"><svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>Inviter un technicien</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-mini"><div class="stat-val">4</div><div class="stat-lbl">Actifs</div></div>
+    <div class="stat-mini"><div class="stat-val">2</div><div class="stat-lbl">Disponibles</div></div>
+    <div class="stat-mini"><div class="stat-val">18</div><div class="stat-lbl">Interventions ce mois</div></div>
+    <div class="stat-mini"><div class="stat-val">4.8<span style="font-size:14px;font-weight:500;color:#A09C95"> /5</span></div><div class="stat-lbl">Satisfaction moy.</div></div>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+      <input type="text" placeholder="Rechercher un technicien…" />
+    </div>
+    <button class="filter-btn active">Tous</button>
+    <button class="filter-btn">Disponibles</button>
+    <button class="filter-btn">En intervention</button>
+  </div>
+
+  <div class="tech-grid">
+    <div class="tech-card">
+      <div class="tc-top"><div class="tech-av" style="background:#E0E7FF;color:#4F46E5">TD</div><span class="avail busy">En intervention</span></div>
+      <div class="tech-nm">Thomas Dubois</div><div class="tech-role">Chauffage / Plomberie</div>
+      <div class="tc-stats">
+        <div><div class="tc-sv">2</div><div class="tc-sl">Aujourd'hui</div></div>
+        <div><div class="tc-sv">47</div><div class="tc-sl">Ce mois</div></div>
+        <div><div class="tc-sv">4.9</div><div class="tc-sl">Satisfaction</div></div>
+        <div><div class="tc-sv">98%</div><div class="tc-sl">Complétion</div></div>
+      </div>
+      <div class="tc-footer">
+        <button class="tc-btn"><svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>Appeler</button>
+        <button class="tc-btn primary" onclick="location.href='interventions-list.html'">Voir ses interventions</button>
+      </div>
+    </div>
+
+    <div class="tech-card">
+      <div class="tc-top"><div class="tech-av" style="background:#D1FAE5;color:#065F46">PL</div><span class="avail free">Disponible</span></div>
+      <div class="tech-nm">Pierre Lefèvre</div><div class="tech-role">Électricité / VMC</div>
+      <div class="tc-stats">
+        <div><div class="tc-sv">1</div><div class="tc-sl">Aujourd'hui</div></div>
+        <div><div class="tc-sv">31</div><div class="tc-sl">Ce mois</div></div>
+        <div><div class="tc-sv">4.7</div><div class="tc-sl">Satisfaction</div></div>
+        <div><div class="tc-sv">96%</div><div class="tc-sl">Complétion</div></div>
+      </div>
+      <div class="tc-footer">
+        <button class="tc-btn"><svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>Appeler</button>
+        <button class="tc-btn primary" onclick="location.href='intervention-create.html'">Assigner intervention</button>
+      </div>
+    </div>
+
+    <div class="tech-card">
+      <div class="tc-top"><div class="tech-av" style="background:#EDE9FE;color:#6D28D9">AL</div><span class="avail free">Disponible</span></div>
+      <div class="tech-nm">Antoine Lambert</div><div class="tech-role">Climatisation</div>
+      <div class="tc-stats">
+        <div><div class="tc-sv">0</div><div class="tc-sl">Aujourd'hui</div></div>
+        <div><div class="tc-sv">24</div><div class="tc-sl">Ce mois</div></div>
+        <div><div class="tc-sv">4.8</div><div class="tc-sl">Satisfaction</div></div>
+        <div><div class="tc-sv">100%</div><div class="tc-sl">Complétion</div></div>
+      </div>
+      <div class="tc-footer">
+        <button class="tc-btn"><svg width="13" height="13" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>Appeler</button>
+        <button class="tc-btn primary" onclick="location.href='intervention-create.html'">Assigner intervention</button>
+      </div>
+    </div>
+
+    <div class="tech-card inactive">
+      <div class="tc-top"><div class="tech-av" style="background:#F1F5F9;color:#94A3B8">SR</div><span class="avail offline">Hors ligne</span></div>
+      <div class="tech-nm" style="color:#A09C95">Sylvie Renaud</div><div class="tech-role" style="color:#C0BDB6">Plomberie</div>
+      <div class="tc-stats">
+        <div><div class="tc-sv" style="color:#A09C95">—</div><div class="tc-sl">Aujourd'hui</div></div>
+        <div><div class="tc-sv" style="color:#A09C95">19</div><div class="tc-sl">Ce mois</div></div>
+        <div><div class="tc-sv" style="color:#A09C95">4.6</div><div class="tc-sl">Satisfaction</div></div>
+        <div><div class="tc-sv" style="color:#A09C95">93%</div><div class="tc-sl">Complétion</div></div>
+      </div>
+      <div class="tc-footer">
+        <button class="tc-btn" style="color:#A09C95">Appeler</button>
+        <button class="tc-btn" style="color:#A09C95">Voir le profil</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-bg" id="inviteBg" onclick="if(event.target===this)closeInvite()">
+  <div class="modal">
+    <div class="modal-title">Inviter un technicien</div>
+    <div class="modal-sub">Un email d'invitation sera envoyé. L'accès sera actif à la première connexion.</div>
+    <div class="field"><label>Prénom &amp; Nom</label><input type="text" placeholder="Prénom Nom" /></div>
+    <div class="field"><label>Email professionnel</label><input type="email" placeholder="technicien@votreboite.fr" /></div>
+    <div class="field"><label>Rôle</label><div class="role-row"><div class="role-opt sel" onclick="selRole(this)">Technicien</div><div class="role-opt" onclick="selRole(this)">Manager</div></div></div>
+    <div class="modal-foot">
+      <button class="btn-mc" onclick="closeInvite()">Annuler</button>
+      <button class="btn-send" onclick="closeInvite()">Envoyer l'invitation</button>
+    </div>
+  </div>
+</div>
+
+<script>
+function openInvite() { document.getElementById('inviteBg').classList.add('open'); }
+function closeInvite() { document.getElementById('inviteBg').classList.remove('open'); }
+function selRole(el) { document.querySelectorAll('.role-opt').forEach(o=>o.classList.remove('sel')); el.classList.add('sel'); }
+</script>
+</body>
+</html>

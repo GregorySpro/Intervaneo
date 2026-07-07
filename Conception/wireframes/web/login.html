@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo — Connexion</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  background: #F3EFE8;
+}
+
+/* ── LEFT PANEL ─────────────────────────────────── */
+.left {
+  width: 44%;
+  background: #0D0F17;
+  display: flex;
+  flex-direction: column;
+  padding: 48px;
+  position: relative;
+  overflow: hidden;
+}
+.left-logo { display: flex; align-items: center; gap: 11px; }
+.logo-mark svg { display: block; }
+.wordmark { color: #fff; font-size: 15px; font-weight: 700; letter-spacing: -.01em; }
+
+.left-hero { margin: auto 0; padding: 48px 0; }
+.eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: .14em;
+  text-transform: uppercase; color: #FF5533; margin-bottom: 20px;
+}
+.left-hero h1 {
+  font-size: 48px; font-weight: 900; line-height: 1.02;
+  letter-spacing: -.04em; color: #fff; margin-bottom: 20px;
+}
+.left-hero h1 span { color: #FF5533; }
+.left-hero p { color: rgba(255,255,255,.42); font-size: 15px; line-height: 1.65; }
+
+.features { display: flex; flex-direction: column; gap: 14px; }
+.feature { display: flex; align-items: center; gap: 12px; }
+.feature-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #FF5533; flex-shrink: 0;
+}
+.feature span { color: rgba(255,255,255,.5); font-size: 13px; }
+
+/* Glow bg */
+.glow {
+  position: absolute; width: 500px; height: 500px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,85,51,.12) 0%, transparent 65%);
+  bottom: -200px; right: -150px; pointer-events: none;
+}
+.glow2 {
+  position: absolute; width: 300px; height: 300px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,85,51,.07) 0%, transparent 65%);
+  top: -100px; left: -80px; pointer-events: none;
+}
+
+/* ── RIGHT PANEL ─────────────────────────────────── */
+.right {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 48px;
+}
+.form-wrap { width: 100%; max-width: 380px; }
+
+.form-title {
+  font-size: 28px; font-weight: 900; letter-spacing: -.03em;
+  color: #0D0F17; margin-bottom: 6px;
+}
+.form-sub { color: #94928E; font-size: 14px; margin-bottom: 36px; }
+
+.field { margin-bottom: 18px; }
+.field label {
+  display: block; font-size: 12px; font-weight: 700;
+  letter-spacing: .04em; text-transform: uppercase;
+  color: #6B6864; margin-bottom: 8px;
+}
+.field input {
+  width: 100%; padding: 14px 16px;
+  background: #fff; border: 1.5px solid #E8E4DC;
+  border-radius: 12px; font-size: 14px; color: #0D0F17;
+  transition: border-color .2s, box-shadow .2s;
+  outline: none;
+}
+.field input:focus {
+  border-color: #FF5533;
+  box-shadow: 0 0 0 4px rgba(255,85,51,.1);
+}
+.field-row { display: flex; justify-content: flex-end; margin-top: 6px; }
+.field-row a { font-size: 12px; color: #FF5533; text-decoration: none; font-weight: 600; }
+.field-row a:hover { text-decoration: underline; }
+
+.pw-wrap { position: relative; }
+.pw-wrap input { padding-right: 48px; }
+.pw-toggle {
+  position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: #B0ACA4; padding: 4px;
+}
+.pw-toggle:hover { color: #6B6864; }
+
+#errorMsg {
+  display: none;
+  background: #FFF0EE; border: 1.5px solid #FFCCC5;
+  border-radius: 10px; padding: 12px 14px; margin-bottom: 18px;
+  font-size: 13px; color: #CC3322; font-weight: 500;
+}
+
+.btn-submit {
+  width: 100%; padding: 15px;
+  background: #FF5533; color: #fff;
+  border: none; border-radius: 12px;
+  font-size: 15px; font-weight: 800;
+  letter-spacing: -.01em;
+  cursor: pointer;
+  transition: background .15s, transform .1s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-submit:hover { background: #E8481F; }
+.btn-submit:active { transform: scale(.98); }
+.btn-submit svg { transition: transform .2s; }
+.btn-submit:hover svg { transform: translateX(3px); }
+
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 24px 0; color: #C8C4BC; font-size: 12px;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: #E8E4DC;
+}
+
+.footer-note {
+  text-align: center; font-size: 12px; color: #B0ACA4; margin-top: 28px;
+}
+.footer-note a { color: #FF5533; text-decoration: none; }
+</style>
+</head>
+<body>
+
+<!-- LEFT -->
+<div class="left">
+  <div class="glow"></div>
+  <div class="glow2"></div>
+
+  <div class="left-logo">
+    <div class="logo-mark">
+      <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+        <rect width="38" height="38" rx="10" fill="#FF5533"/>
+        <line x1="11" y1="27" x2="27" y2="11" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+        <circle cx="11" cy="27" r="4.5" stroke="white" stroke-width="2.5" fill="none"/>
+        <circle cx="27" cy="11" r="5.5" fill="white"/>
+        <circle cx="27" cy="11" r="2.5" fill="#FF5533"/>
+      </svg>
+    </div>
+    <span class="wordmark">intervaneo</span>
+  </div>
+
+  <div class="left-hero">
+    <p class="eyebrow">Gestion d'interventions</p>
+    <h1>Le terrain,<br/><span>enfin</span><br/>maîtrisé.</h1>
+    <p>Planifiez, assignez et suivez vos interventions en temps réel. Bureau et techniciens toujours en phase.</p>
+  </div>
+
+  <div class="features">
+    <div class="feature">
+      <div class="feature-dot"></div>
+      <span>Statuts en temps réel via WebSocket</span>
+    </div>
+    <div class="feature">
+      <div class="feature-dot"></div>
+      <span>Navigation GPS en 1 clic pour les techniciens</span>
+    </div>
+    <div class="feature">
+      <div class="feature-dot"></div>
+      <span>Multi-entreprise, isolation stricte des données</span>
+    </div>
+  </div>
+</div>
+
+<!-- RIGHT -->
+<div class="right">
+  <div class="form-wrap">
+    <h2 class="form-title">Connexion</h2>
+    <p class="form-sub">Bienvenue. Entrez vos identifiants pour continuer.</p>
+
+    <div id="errorMsg">
+      Email ou mot de passe incorrect. Vérifiez vos identifiants.
+    </div>
+
+    <form onsubmit="handleLogin(event)">
+      <div class="field">
+        <label>Adresse email</label>
+        <input id="email" type="email" placeholder="vous@entreprise.fr" required />
+      </div>
+
+      <div class="field">
+        <label>Mot de passe</label>
+        <div class="pw-wrap">
+          <input id="password" type="password" placeholder="••••••••" required />
+          <button type="button" class="pw-toggle" onclick="togglePw()">
+            <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+            </svg>
+          </button>
+        </div>
+        <div class="field-row"><a href="#">Mot de passe oublié ?</a></div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="submitBtn">
+        <span id="btnLabel">Se connecter</span>
+        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+        </svg>
+      </button>
+    </form>
+
+    <p class="footer-note">© 2026 Intervaneo · <a href="#">Confidentialité</a> · <a href="#">CGU</a></p>
+  </div>
+</div>
+
+<script>
+function togglePw() {
+  const i = document.getElementById('password');
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('submitBtn');
+  const label = document.getElementById('btnLabel');
+  const err = document.getElementById('errorMsg');
+  err.style.display = 'none';
+  btn.disabled = true;
+  label.textContent = 'Connexion…';
+  setTimeout(() => {
+    const email = document.getElementById('email').value;
+    if (email.includes('err')) {
+      err.style.display = 'block';
+      btn.disabled = false;
+      label.textContent = 'Se connecter';
+    } else {
+      label.textContent = 'Redirection…';
+      setTimeout(() => { window.location.href = 'dashboard.html'; }, 400);
+    }
+  }, 1000);
+}
+</script>
+</body>
+</html>

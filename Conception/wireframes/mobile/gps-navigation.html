@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo Mobile — Navigation GPS</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  background: #0D0F17;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 20px;
+}
+.phone {
+  width: 390px; min-height: 844px; background: #1A2030;
+  border-radius: 44px; overflow: hidden; position: relative;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.06);
+  display: flex; flex-direction: column;
+}
+.status-bar {
+  height: 50px; background: transparent;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.9);
+  flex-shrink: 0; z-index: 10; position: relative;
+}
+.status-icons { display: flex; align-items: center; gap: 5px; }
+
+/* Map placeholder */
+.map-bg {
+  flex: 1; background: #1E2D3D; position: relative;
+  display: flex; align-items: center; justify-content: center;
+  overflow: hidden;
+}
+
+/* Simulated map grid */
+.map-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+.map-road-h { position: absolute; height: 8px; border-radius: 4px; background: rgba(255,255,255,.08); }
+.map-road-v { position: absolute; width: 8px; border-radius: 4px; background: rgba(255,255,255,.08); }
+.map-road-h.main { background: rgba(255,255,255,.14); height: 12px; }
+.map-road-v.main { background: rgba(255,255,255,.14); width: 12px; }
+
+/* Route line */
+.route-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* User dot */
+.user-dot {
+  position: absolute; bottom: 32%; left: 38%;
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #FF5533; border: 3px solid #fff;
+  box-shadow: 0 0 0 8px rgba(255,85,51,.2);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 5;
+  animation: float 2s ease-in-out infinite;
+}
+@keyframes float { 0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)} }
+
+/* Destination pin */
+.dest-pin {
+  position: absolute; top: 22%; right: 22%;
+  z-index: 5; display: flex; flex-direction: column; align-items: center;
+}
+.dest-pin-head {
+  width: 40px; height: 40px; border-radius: 50%;
+  background: #0D0F17; border: 3px solid #fff;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(0,0,0,.4);
+}
+.dest-pin-tail {
+  width: 3px; height: 10px; background: #0D0F17; border-radius: 2px;
+}
+.dest-label {
+  background: #0D0F17; color: #fff; border-radius: 8px;
+  padding: 4px 10px; font-size: 11px; font-weight: 700;
+  margin-top: 4px; white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}
+
+/* Map controls */
+.map-controls {
+  position: absolute; right: 16px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 8px;
+  z-index: 10;
+}
+.map-btn {
+  width: 40px; height: 40px; background: rgba(13,15,23,.85);
+  backdrop-filter: blur(8px); border-radius: 10px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+  border: 1px solid rgba(255,255,255,.06);
+}
+
+/* Direction banner */
+.direction-banner {
+  position: absolute; top: 60px; left: 16px; right: 16px;
+  background: rgba(13,15,23,.92); backdrop-filter: blur(12px);
+  border-radius: 16px; padding: 14px 16px;
+  display: flex; align-items: center; gap: 14px;
+  z-index: 10; box-shadow: 0 4px 20px rgba(0,0,0,.4);
+  border: 1px solid rgba(255,255,255,.06);
+}
+.dir-arrow {
+  width: 42px; height: 42px; border-radius: 12px;
+  background: #FF5533; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.dir-text { font-size: 16px; font-weight: 800; color: #fff; }
+.dir-sub { font-size: 12px; color: rgba(255,255,255,.5); margin-top: 2px; }
+
+/* Bottom sheet */
+.bottom-sheet {
+  background: #0D0F17;
+  border-radius: 24px 24px 0 0;
+  padding: 20px 20px 36px;
+  flex-shrink: 0;
+  position: relative; z-index: 10;
+}
+.sheet-handle {
+  width: 36px; height: 4px; background: rgba(255,255,255,.15);
+  border-radius: 2px; margin: 0 auto 16px;
+}
+.sheet-row { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+.eta-group { display: flex; align-items: baseline; gap: 4px; }
+.eta-val { font-size: 36px; font-weight: 900; color: #fff; letter-spacing: -.03em; }
+.eta-unit { font-size: 14px; color: rgba(255,255,255,.4); font-weight: 500; }
+.eta-label { font-size: 11px; color: rgba(255,255,255,.35); margin-top: 2px; }
+.dist-group { text-align: right; }
+.dist-val { font-size: 20px; font-weight: 800; color: rgba(255,255,255,.7); }
+.dist-unit { font-size: 11px; color: rgba(255,255,255,.35); margin-top: 2px; }
+
+.dest-chip {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(255,255,255,.06); border-radius: 12px; padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.dest-chip-text { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.8); }
+.dest-chip-sub { font-size: 11px; color: rgba(255,255,255,.4); margin-top: 2px; }
+
+.sheet-actions { display: flex; gap: 10px; }
+.btn-arrived {
+  flex: 1; padding: 16px;
+  background: #FF5533; color: #fff; border: none; border-radius: 14px;
+  font-size: 15px; font-weight: 800; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s;
+}
+.btn-arrived:active { background: #E8481F; }
+.btn-maps {
+  width: 54px; height: 54px; background: rgba(255,255,255,.08);
+  border: 1px solid rgba(255,255,255,.1); border-radius: 14px;
+  display: flex; align-items: center; justify-content: center; cursor: pointer;
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span style="color:#fff">09:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" fill="rgba(255,255,255,.9)" viewBox="0 0 16 12"><rect x="0" y="4" width="2.5" height="8" rx="1"/><rect x="4" y="2.5" width="2.5" height="9.5" rx="1"/><rect x="8" y="1" width="2.5" height="11" rx="1"/><rect x="12" y="0" width="2.5" height="12" rx="1"/></svg>
+      <svg width="22" height="12" fill="none" viewBox="0 0 22 12"><rect x=".5" y=".5" width="18" height="11" rx="3.5" stroke="rgba(255,255,255,.35)"/><rect x="1.5" y="1.5" width="13" height="9" rx="2.5" fill="rgba(255,255,255,.9)"/><path d="M20 4.5v3a1.5 1.5 0 000-3z" fill="rgba(255,255,255,.4)"/></svg>
+    </div>
+  </div>
+
+  <!-- Map -->
+  <div class="map-bg">
+    <div class="map-grid"></div>
+
+    <!-- Simulated roads -->
+    <div class="map-road-h main" style="top:35%;left:0;right:0"></div>
+    <div class="map-road-v main" style="left:45%;top:0;bottom:0"></div>
+    <div class="map-road-h" style="top:55%;left:0;right:0"></div>
+    <div class="map-road-h" style="top:20%;left:0;right:0"></div>
+    <div class="map-road-v" style="left:20%;top:0;bottom:0"></div>
+    <div class="map-road-v" style="left:70%;top:0;bottom:0"></div>
+
+    <!-- Route SVG -->
+    <svg class="route-svg" viewBox="0 0 390 340" fill="none">
+      <path d="M 148 290 L 148 200 L 148 140 L 260 140 L 260 80" stroke="#FF5533" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="12 6" opacity="0.8"/>
+    </svg>
+
+    <!-- User location -->
+    <div class="user-dot">
+      <svg width="16" height="16" fill="white" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+    </div>
+
+    <!-- Destination -->
+    <div class="dest-pin">
+      <div class="dest-pin-head"><svg width="18" height="18" fill="white" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></div>
+      <div class="dest-pin-tail"></div>
+      <div class="dest-label">Sophie Bernard</div>
+    </div>
+
+    <!-- Direction instruction -->
+    <div class="direction-banner">
+      <div class="dir-arrow">
+        <svg width="22" height="22" fill="white" viewBox="0 0 24 24"><path d="M12 2l8 10H4z"/></svg>
+      </div>
+      <div>
+        <div class="dir-text">Tout droit sur 400 m</div>
+        <div class="dir-sub">Puis tourner à droite — Rue de la Paix</div>
+      </div>
+    </div>
+
+    <!-- Map buttons -->
+    <div class="map-controls">
+      <div class="map-btn"><svg width="18" height="18" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg></div>
+      <div class="map-btn"><svg width="18" height="18" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 12H4"/></svg></div>
+      <div class="map-btn" style="margin-top:4px"><svg width="18" height="18" fill="none" stroke="#FF5533" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg></div>
+    </div>
+  </div>
+
+  <!-- Bottom sheet -->
+  <div class="bottom-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-row">
+      <div>
+        <div class="eta-group"><span class="eta-val">12</span><span class="eta-unit">min</span></div>
+        <div class="eta-label">Heure d'arrivée estimée · 09:53</div>
+      </div>
+      <div class="dist-group">
+        <div class="dist-val">3.4 km</div>
+        <div class="dist-unit">Restants</div>
+      </div>
+    </div>
+    <div class="dest-chip">
+      <svg width="16" height="16" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="2" viewBox="0 0 24 24"><path d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/></svg>
+      <div>
+        <div class="dest-chip-text">12 rue de la Paix, Paris 75001</div>
+        <div class="dest-chip-sub">Sophie Bernard · Réparation chaudière</div>
+      </div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn-arrived" onclick="location.href='status-change.html'">
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+        Je suis arrivé
+      </button>
+      <div class="btn-maps">
+        <svg width="22" height="22" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"/></svg>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

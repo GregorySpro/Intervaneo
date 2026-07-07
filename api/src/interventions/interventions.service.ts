@@ -1,0 +1,230 @@
+import {
+  Injectable,
+  NotFoundException,
+  ForbiddenException,
+  BadRequestException,
+} from '@nestjs/common';
+import { unlink } from 'fs/promises';
+import { join } from 'path';
+import { PrismaService } from '../prisma/prisma.service';
+import { InterventionsGateway } from '../gateway/interventions.gateway';
+import { TranslationService } from '../translation/translation.service';
+import { NotificationService } from '../notification/notification.service';
+import { CreateInterventionDto } from './dto/create-intervention.dto';
+import { ChangeStatusDto } from './dto/change-status.dto';
+import { JwtPayload } from '../common/types/jwt-payload.type';
+import { Role, InterventionStatus, Prisma } from '@prisma/client';
+
+// Status transitions allowed per role
+const ALLOWED_TRANSITIONS: Record<InterventionStatus, InterventionStatus[]> = {
+  [InterventionStatus.PLANNED]: [InterventionStatus.ON_ROUTE, InterventionStatus.CANCELLED],
+  [InterventionStatus.ON_ROUTE]: [InterventionStatus.IN_PROGRESS, InterventionStatus.CANCELLED],
+  [InterventionStatus.IN_PROGRESS]: [InterventionStatus.COMPLETED, InterventionStatus.CANCELLED],
+  [InterventionStatus.COMPLETED]: [],
+  [InterventionStatus.CANCELLED]: [],
+};
+
+const INTERVENTION_INCLUDE = {
+  technician: { select: { id: true, firstName: true, lastName: true, phone: true } },
+  client: { select: { id: true, name: true, email: true, phone: true, company: true } },
+  address: true,
+  photos: { orderBy: { createdAt: 'asc' as const } },
+  statusLogs: {
+    include: { changedBy: { select: { id: true, firstName: true, lastName: true } } },
+    orderBy: { createdAt: 'desc' as const },
+  },
+};
+
+@Injectable()
+export class InterventionsService {
+  constructor(
+    private prisma: PrismaService,
+    private gateway: InterventionsGateway,
+    private translation: TranslationService,
+    private notification: NotificationService,
+  ) {}
+
+  findAll(tenantId: string, filters: { status?: InterventionStatus; technicianId?: string }) {
+    return this.prisma.intervention.findMany({
+      where: {
+        tenantId,
+        ...(filters.status && { status: filters.status }),
+        ...(filters.technicianId && { technicianId: filters.technicianId }),
+      },
+      include: {
+        technician: { select: { id: true, firstName: true, lastName: true } },
+        client: { select: { id: true, name: true, company: true } },
+        address: { select: { city: true, street: true } },
+      },
+      orderBy: { scheduledAt: 'asc' },
+    });
+  }
+
+  async findOne(tenantId: string, id: string, user: JwtPayload) {
+    const intervention = await this.prisma.intervention.findFirst({
+      where: { id, tenantId },
+      include: INTERVENTION_INCLUDE,
+    });
+    if (!intervention) throw new NotFoundException('Intervention introuvable');
+
+    // Technician can only see their own interventions
+    if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) {
+      throw new ForbiddenException();
+    }
+
+    return intervention;
+  }
+
+  async create(tenantId: string, dto: CreateInterventionDto, userId: string) {
+    const { address, ...data } = dto;
+
+    const intervention = await this.prisma.intervention.create({
+      data: {
+        ...data,
+        tenantId,
+        scheduledAt: new Date(data.scheduledAt),
+        ...(address && { address: { create: address } }),
+        statusLogs: {
+          create: {
+            toStatus: InterventionStatus.PLANNED,
+            changedById: userId,
+          },
+        },
+      },
+      include: INTERVENTION_INCLUDE,
+    });
+
+    const i18n = await this.translation.translateIntervention(
+      intervention.title,
+      intervention.description,
+    );
+
+    if (!i18n) return intervention;
+
+    return this.prisma.intervention.update({
+      where: { id: intervention.id },
+      data: {
+        titleI18n: i18n.titleI18n as Prisma.InputJsonValue,
+        ...(i18n.descriptionI18n && {
+          descriptionI18n: i18n.descriptionI18n as Prisma.InputJsonValue,
+        }),
+      },
+      include: INTERVENTION_INCLUDE,
+    });
+  }
+
+  async changeStatus(
+    tenantId: string,
+    id: string,
+    dto: ChangeStatusDto,
+    user: JwtPayload,
+  ) {
+    const intervention = await this.prisma.intervention.findFirst({
+      where: { id, tenantId },
+    });
+    if (!intervention) throw new NotFoundException('Intervention introuvable');
+
+    // Technician can only update their own
+    if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) {
+      throw new ForbiddenException();
+    }
+
+    const allowed = ALLOWED_TRANSITIONS[intervention.status];
+    if (!allowed.includes(dto.status)) {
+      throw new ForbiddenException(
+        `Transition ${intervention.status} → ${dto.status} non autorisée`,
+      );
+    }
+
+    const updated = await this.prisma.intervention.update({
+      where: { id },
+      data: {
+        status: dto.status,
+        statusLogs: {
+          create: {
+            fromStatus: intervention.status,
+            toStatus: dto.status,
+            note: dto.note,
+            changedById: user.sub,
+          },
+        },
+      },
+      include: INTERVENTION_INCLUDE,
+    });
+
+    // Broadcast via Socket.io
+    this.gateway.broadcastStatusChange(tenantId, updated);
+
+    // Client email notifications (fire-and-forget)
+    const client = updated.client;
+    const technician = updated.technician;
+    if (client?.email && technician) {
+      const notifPayload = {
+        clientEmail: client.email,
+        clientName: client.name,
+        interventionTitle: updated.title,
+        technicianName: `${technician.firstName} ${technician.lastName}`,
+        scheduledAt: updated.scheduledAt,
+        address: updated.address,
+      };
+      if (dto.status === InterventionStatus.ON_ROUTE) {
+        void this.notification.notifyOnRoute(notifPayload);
+      } else if (dto.status === InterventionStatus.COMPLETED) {
+        void this.notification.notifyCompleted(notifPayload);
+      }
+    }
+
+    return updated;
+  }
+
+  async addPhotos(tenantId: string, id: string, user: JwtPayload, filenames: string[]) {
+    const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
+    if (!intervention) throw new NotFoundException();
+    if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) throw new ForbiddenException();
+
+    const baseUrl = process.env.API_BASE_URL ?? 'http://localhost:3000';
+    await this.prisma.interventionPhoto.createMany({
+      data: filenames.map((filename) => ({
+        interventionId: id,
+        url: `${baseUrl}/uploads/${filename}`,
+        uploadedById: user.sub,
+      })),
+    });
+
+    return this.prisma.intervention.findFirst({ where: { id, tenantId }, include: INTERVENTION_INCLUDE });
+  }
+
+  async deletePhoto(tenantId: string, id: string, photoId: string, user: JwtPayload) {
+    const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
+    if (!intervention) throw new NotFoundException();
+    if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) throw new ForbiddenException();
+
+    const photo = await this.prisma.interventionPhoto.findUnique({ where: { id: photoId } });
+    if (!photo || photo.interventionId !== id) throw new NotFoundException();
+
+    await this.prisma.interventionPhoto.delete({ where: { id: photoId } });
+
+    const filename = photo.url.split('/uploads/').pop();
+    if (filename) {
+      const filePath = join(process.cwd(), 'uploads', filename);
+      unlink(filePath).catch(() => undefined);
+    }
+
+    return { deleted: photoId };
+  }
+
+  async saveSignature(tenantId: string, id: string, user: JwtPayload, filename: string) {
+    const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
+    if (!intervention) throw new NotFoundException();
+    if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) throw new ForbiddenException();
+
+    const baseUrl = process.env.API_BASE_URL ?? 'http://localhost:3000';
+    const signatureUrl = `${baseUrl}/uploads/${filename}`;
+
+    return this.prisma.intervention.update({
+      where: { id },
+      data: { signatureUrl },
+      include: INTERVENTION_INCLUDE,
+    });
+  }
+}

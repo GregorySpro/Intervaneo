@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo Mobile — Connexion</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  background: #0D0F17;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+.phone {
+  width: 390px;
+  min-height: 844px;
+  background: #0D0F17;
+  border-radius: 44px;
+  overflow: hidden;
+  position: relative;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.06);
+  display: flex;
+  flex-direction: column;
+}
+
+/* Status bar */
+.status-bar {
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(255,255,255,.9);
+  flex-shrink: 0;
+}
+.status-icons { display: flex; align-items: center; gap: 5px; }
+
+/* Hero top section */
+.hero {
+  padding: 24px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  flex: 1;
+}
+.logo-wrap { display: flex; align-items: center; gap: 10px; margin-bottom: 48px; align-self: flex-start; }
+.wordmark { color: #fff; font-size: 15px; font-weight: 700; }
+.hero-tagline {
+  font-size: 36px; font-weight: 900; line-height: 1.08;
+  letter-spacing: -.04em; color: #fff;
+  margin-bottom: 14px; width: 100%;
+}
+.hero-tagline span { color: #FF5533; }
+.hero-sub { font-size: 14px; color: rgba(255,255,255,.38); line-height: 1.6; }
+
+/* Form card */
+.form-card {
+  background: #F3EFE8;
+  border-radius: 28px 28px 0 0;
+  padding: 28px 24px 32px;
+  flex-shrink: 0;
+}
+.form-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .1em;
+  text-transform: uppercase; color: #6B6864; margin-bottom: 7px;
+  display: block;
+}
+.form-input {
+  width: 100%; padding: 15px 16px;
+  background: #fff; border: 1.5px solid #E8E4DC;
+  border-radius: 14px; font-size: 15px; color: #0D0F17;
+  margin-bottom: 14px; outline: none; transition: border-color .2s;
+  font-family: inherit;
+}
+.form-input:focus { border-color: #FF5533; }
+.pw-row { position: relative; }
+.pw-row input { padding-right: 50px; }
+.pw-toggle {
+  position: absolute; right: 16px; top: 15px;
+  background: none; border: none; cursor: pointer; color: #B0ACA4; padding: 4px;
+}
+.forgot { text-align: right; margin-bottom: 20px; }
+.forgot a { font-size: 12px; font-weight: 600; color: #FF5533; text-decoration: none; }
+.btn-submit {
+  width: 100%; padding: 17px;
+  background: #FF5533; color: #fff; border: none; border-radius: 16px;
+  font-size: 16px; font-weight: 800; letter-spacing: -.01em;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s;
+}
+.btn-submit:active { background: #E8481F; }
+.btn-submit svg { transition: transform .2s; }
+.btn-submit:hover svg { transform: translateX(3px); }
+.biometric-row {
+  display: flex; align-items: center; gap: 12px; margin-top: 16px;
+}
+.biometric-row::before, .biometric-row::after {
+  content: ''; flex: 1; height: 1px; background: #E8E4DC;
+}
+.biometric-row span { font-size: 11px; color: #A09C95; white-space: nowrap; }
+.biometric-btn {
+  width: 100%; padding: 14px;
+  background: #fff; border: 1.5px solid #E8E4DC; border-radius: 14px;
+  font-size: 14px; font-weight: 600; color: #3D3A35;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-top: 12px; transition: background .15s;
+}
+.biometric-btn:hover { background: #F7F4EE; }
+
+/* Error state */
+#errBox {
+  display: none;
+  background: #FFF0EE; border: 1.5px solid #FFCCC5;
+  border-radius: 10px; padding: 11px 14px;
+  font-size: 13px; color: #CC3322; margin-bottom: 14px;
+}
+
+/* Glow ambient */
+.glow {
+  position: absolute; top: 80px; left: 50%; transform: translateX(-50%);
+  width: 280px; height: 280px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,85,51,.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="glow"></div>
+
+  <div class="status-bar">
+    <span>09:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" fill="rgba(255,255,255,.9)" viewBox="0 0 16 12"><rect x="0" y="4" width="2.5" height="8" rx="1"/><rect x="4" y="2.5" width="2.5" height="9.5" rx="1"/><rect x="8" y="1" width="2.5" height="11" rx="1"/><rect x="12" y="0" width="2.5" height="12" rx="1"/></svg>
+      <svg width="15" height="12" fill="none" stroke="rgba(255,255,255,.9)" viewBox="0 0 24 18" stroke-width="2"><path d="M1 1a21 21 0 0122 0M5 7a13 13 0 0114 0M9.5 13a7 7 0 015 0"/><circle cx="12" cy="17" r="1.5" fill="rgba(255,255,255,.9)"/></svg>
+      <svg width="22" height="12" fill="none" viewBox="0 0 22 12"><rect x=".5" y=".5" width="18" height="11" rx="3.5" stroke="rgba(255,255,255,.35)"/><rect x="1.5" y="1.5" width="13" height="9" rx="2.5" fill="rgba(255,255,255,.9)"/><path d="M20 4.5v3a1.5 1.5 0 000-3z" fill="rgba(255,255,255,.4)"/></svg>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="logo-wrap">
+      <svg width="34" height="34" viewBox="0 0 38 38" fill="none"><rect width="38" height="38" rx="10" fill="#FF5533"/><line x1="11" y1="27" x2="27" y2="11" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/><circle cx="11" cy="27" r="4.5" stroke="white" stroke-width="2.5" fill="none"/><circle cx="27" cy="11" r="5.5" fill="white"/><circle cx="27" cy="11" r="2.5" fill="#FF5533"/></svg>
+      <span class="wordmark">intervaneo</span>
+    </div>
+    <div class="hero-tagline">Le terrain,<br/><span>enfin</span><br/>maîtrisé.</div>
+    <p class="hero-sub">Vos interventions, votre journée,<br/>en un seul endroit.</p>
+  </div>
+
+  <div class="form-card">
+    <div id="errBox">Identifiants incorrects. Réessayez.</div>
+    <form onsubmit="handleLogin(event)">
+      <label class="form-label">Email</label>
+      <input id="email" class="form-input" type="email" placeholder="vous@email.fr" />
+      <label class="form-label">Mot de passe</label>
+      <div class="pw-row">
+        <input id="pwd" class="form-input" type="password" placeholder="••••••••" />
+        <button type="button" class="pw-toggle" onclick="togglePw()"><svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg></button>
+      </div>
+      <div class="forgot"><a href="#">Mot de passe oublié ?</a></div>
+      <button type="submit" class="btn-submit" id="sbtn">
+        <span id="sblbl">Se connecter</span>
+        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </form>
+    <div class="biometric-row"><span>ou continuer avec</span></div>
+    <button class="biometric-btn">
+      <svg width="22" height="22" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/></svg>
+      Face ID / Touch ID
+    </button>
+  </div>
+</div>
+
+<script>
+function togglePw() {
+  const i = document.getElementById('pwd');
+  i.type = i.type === 'password' ? 'text' : 'password';
+}
+function handleLogin(e) {
+  e.preventDefault();
+  const btn = document.getElementById('sbtn');
+  const lbl = document.getElementById('sblbl');
+  const err = document.getElementById('errBox');
+  err.style.display = 'none';
+  btn.disabled = true; lbl.textContent = 'Connexion…';
+  setTimeout(() => {
+    const em = document.getElementById('email').value;
+    if (em.includes('err')) {
+      err.style.display = 'block'; btn.disabled = false; lbl.textContent = 'Se connecter';
+    } else {
+      lbl.textContent = '✓ Connecté';
+      setTimeout(() => location.href = 'interventions-list.html', 600);
+    }
+  }, 1000);
+}
+</script>
+</body>
+</html>

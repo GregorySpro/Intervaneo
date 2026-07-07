@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo Mobile — Changer statut</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif;
+  background: #0D0F17;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 20px;
+}
+.phone {
+  width: 390px; min-height: 844px; background: #F3EFE8;
+  border-radius: 44px; overflow: hidden; position: relative;
+  box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 2px rgba(255,255,255,.06);
+  display: flex; flex-direction: column;
+}
+.status-bar {
+  height: 50px; background: #0D0F17;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 28px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.9);
+  flex-shrink: 0;
+}
+.status-icons { display: flex; align-items: center; gap: 5px; }
+.top-dark {
+  background: #0D0F17; padding: 14px 22px 28px; flex-shrink: 0;
+}
+.back-row { display: flex; align-items: center; gap: 8px; margin-bottom: 18px; cursor: pointer; }
+.back-label { font-size: 13px; color: rgba(255,255,255,.5); }
+.top-title { font-size: 22px; font-weight: 900; color: #fff; letter-spacing: -.03em; margin-bottom: 4px; }
+.top-sub { font-size: 13px; color: rgba(255,255,255,.4); }
+.current-badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.3);
+  color: #FCD34D; border-radius: 8px; padding: 5px 12px;
+  font-size: 12px; font-weight: 700; margin-top: 12px;
+}
+.current-badge::before { content:''; width: 5px; height: 5px; border-radius: 50%; background: #F59E0B; }
+
+/* Content */
+.content { flex: 1; padding: 20px 16px 110px; }
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: #A09C95; margin-bottom: 12px;
+}
+.status-option {
+  display: flex; align-items: center; gap: 14px;
+  background: #fff; border-radius: 16px; padding: 18px 16px;
+  margin-bottom: 10px; cursor: pointer; border: 2px solid transparent;
+  transition: all .15s; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.status-option:active { transform: scale(.98); }
+.status-option.selected { border-color: currentColor; }
+.status-option.option-inprogress { color: #3B82F6; }
+.status-option.option-inprogress.selected { background: #EFF6FF; border-color: #3B82F6; }
+.status-option.option-completed { color: #10B981; }
+.status-option.option-completed.selected { background: #F0FDF4; border-color: #10B981; }
+.status-option.option-cancelled { color: #EF4444; }
+.status-option.option-cancelled.selected { background: #FEF2F2; border-color: #EF4444; }
+.status-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.status-nm { font-size: 15px; font-weight: 800; color: #0D0F17; }
+.status-desc { font-size: 12px; color: #A09C95; margin-top: 3px; line-height: 1.4; }
+.sel-check {
+  width: 24px; height: 24px; border-radius: 50%;
+  border: 2px solid #E8E4DC; margin-left: auto; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s;
+}
+.status-option.selected .sel-check { background: currentColor; border-color: currentColor; }
+
+/* Warning */
+.warning { display: flex; gap: 10px; align-items: flex-start; background: #FFF7ED; border: 1px solid #FED7AA; border-radius: 12px; padding: 12px 14px; margin-top: 16px; }
+.warning-text { font-size: 12px; color: #92400E; line-height: 1.5; }
+
+/* Bottom CTA */
+.bottom-cta {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  background: #fff; border-top: 1px solid #F0EDE6;
+  padding: 14px 16px 28px;
+  display: flex; flex-direction: column; gap: 10px;
+  box-shadow: 0 -4px 16px rgba(0,0,0,.05);
+}
+.btn-confirm {
+  width: 100%; padding: 17px;
+  background: #FF5533; color: #fff; border: none; border-radius: 14px;
+  font-size: 15px; font-weight: 800; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  transition: background .15s; opacity: .4; pointer-events: none;
+}
+.btn-confirm.enabled { opacity: 1; pointer-events: auto; }
+.btn-confirm:active { background: #E8481F; }
+.btn-cancel-link {
+  text-align: center; font-size: 13px; color: #A09C95; cursor: pointer;
+  padding: 4px;
+}
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="status-bar">
+    <span>09:41</span>
+    <div class="status-icons">
+      <svg width="16" height="12" fill="rgba(255,255,255,.9)" viewBox="0 0 16 12"><rect x="0" y="4" width="2.5" height="8" rx="1"/><rect x="4" y="2.5" width="2.5" height="9.5" rx="1"/><rect x="8" y="1" width="2.5" height="11" rx="1"/><rect x="12" y="0" width="2.5" height="12" rx="1"/></svg>
+      <svg width="22" height="12" fill="none" viewBox="0 0 22 12"><rect x=".5" y=".5" width="18" height="11" rx="3.5" stroke="rgba(255,255,255,.35)"/><rect x="1.5" y="1.5" width="13" height="9" rx="2.5" fill="rgba(255,255,255,.9)"/><path d="M20 4.5v3a1.5 1.5 0 000-3z" fill="rgba(255,255,255,.4)"/></svg>
+    </div>
+  </div>
+
+  <div class="top-dark">
+    <div class="back-row" onclick="location.href='intervention-detail.html'">
+      <svg width="18" height="18" fill="none" stroke="rgba(255,255,255,.5)" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+      <span class="back-label">Réparation chaudière</span>
+    </div>
+    <div class="top-title">Changer le statut</div>
+    <div class="top-sub">Sélectionnez le nouveau statut de l'intervention</div>
+    <div class="current-badge">En route</div>
+  </div>
+
+  <div class="content">
+    <div class="section-label">Choisir un statut</div>
+
+    <div class="status-option option-inprogress" onclick="select(this,'in_progress')">
+      <div class="status-icon" style="background:#EFF6FF">
+        <svg width="22" height="22" fill="none" stroke="#3B82F6" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>
+      </div>
+      <div>
+        <div class="status-nm">En cours</div>
+        <div class="status-desc">J'arrive chez le client et je commence l'intervention</div>
+      </div>
+      <div class="sel-check" id="check-in_progress"></div>
+    </div>
+
+    <div class="status-option option-completed" onclick="select(this,'completed')">
+      <div class="status-icon" style="background:#F0FDF4">
+        <svg width="22" height="22" fill="none" stroke="#10B981" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      </div>
+      <div>
+        <div class="status-nm">Terminée</div>
+        <div class="status-desc">L'intervention est complète et le client est satisfait</div>
+      </div>
+      <div class="sel-check" id="check-completed"></div>
+    </div>
+
+    <div class="status-option option-cancelled" onclick="select(this,'cancelled')">
+      <div class="status-icon" style="background:#FEF2F2">
+        <svg width="22" height="22" fill="none" stroke="#EF4444" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+      </div>
+      <div>
+        <div class="status-nm">Annulée</div>
+        <div class="status-desc">Client absent, inaccessible ou refus</div>
+      </div>
+      <div class="sel-check" id="check-cancelled"></div>
+    </div>
+
+    <div class="warning" id="cancelWarning" style="display:none">
+      <svg width="18" height="18" fill="none" stroke="#F59E0B" stroke-width="2" viewBox="0 0 24 24" style="flex-shrink:0;margin-top:1px"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+      <span class="warning-text">L'annulation ne peut pas être annulée. Le manager sera notifié.</span>
+    </div>
+  </div>
+
+  <div class="bottom-cta">
+    <button class="btn-confirm" id="confirmBtn" onclick="confirm()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+      <span id="confirmLabel">Confirmer le statut</span>
+    </button>
+    <div class="btn-cancel-link" onclick="location.href='intervention-detail.html'">Annuler</div>
+  </div>
+</div>
+
+<script>
+let chosen = null;
+function select(el, val) {
+  document.querySelectorAll('.status-option').forEach(o => o.classList.remove('selected'));
+  document.querySelectorAll('.sel-check').forEach(c => { c.innerHTML = ''; });
+  el.classList.add('selected');
+  const check = document.getElementById('check-' + val);
+  check.innerHTML = '<svg width="12" height="12" fill="white" viewBox="0 0 12 12"><path d="M2 6l3 3 5-5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  chosen = val;
+  document.getElementById('confirmBtn').classList.add('enabled');
+  const labels = { in_progress: 'Passer à "En cours"', completed: 'Marquer comme terminée', cancelled: 'Annuler l\'intervention' };
+  document.getElementById('confirmLabel').textContent = labels[val];
+  document.getElementById('cancelWarning').style.display = val === 'cancelled' ? 'flex' : 'none';
+}
+function confirm() {
+  if (!chosen) return;
+  document.getElementById('confirmLabel').textContent = 'Mise à jour…';
+  document.getElementById('confirmBtn').classList.remove('enabled');
+  setTimeout(() => location.href = 'interventions-list.html', 1000);
+}
+</script>
+</body>
+</html>

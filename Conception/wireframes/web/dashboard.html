@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intervaneo — Tableau de bord</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Inter', system-ui, sans-serif; display: flex; background: #F3EFE8; min-height: 100vh; }
+
+/* ── SIDEBAR ─────────────────────────────────────── */
+.sidebar {
+  width: 240px; background: #0D0F17; display: flex; flex-direction: column;
+  position: fixed; top: 0; left: 0; height: 100%; z-index: 10;
+}
+.sidebar-logo {
+  padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,.06);
+  display: flex; align-items: center; gap: 10px;
+}
+.wordmark { color: #fff; font-size: 14px; font-weight: 700; letter-spacing: -.01em; }
+.sidebar-section { padding: 8px 12px; margin-top: 8px; }
+.sidebar-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: rgba(255,255,255,.22); padding: 0 8px; margin-bottom: 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px; padding: 9px 10px;
+  border-radius: 8px; font-size: 13px; color: rgba(255,255,255,.4);
+  text-decoration: none; border-left: 2px solid transparent; margin-bottom: 2px;
+  transition: all .15s; cursor: pointer;
+}
+.nav-item:hover { background: rgba(255,255,255,.05); color: rgba(255,255,255,.75); }
+.nav-item.active {
+  background: rgba(255,85,51,.12); color: #FF5533;
+  border-left-color: #FF5533; font-weight: 600;
+}
+.nav-item svg { flex-shrink: 0; opacity: .7; }
+.nav-item.active svg { opacity: 1; }
+
+.sidebar-user {
+  margin-top: auto; padding: 16px 20px;
+  border-top: 1px solid rgba(255,255,255,.06);
+  display: flex; align-items: center; gap: 10px;
+}
+.user-avatar {
+  width: 32px; height: 32px; border-radius: 8px;
+  background: rgba(255,85,51,.25); color: #FF5533;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; flex-shrink: 0;
+}
+.user-name { font-size: 12px; font-weight: 600; color: rgba(255,255,255,.8); }
+.user-role { font-size: 11px; color: rgba(255,255,255,.3); margin-top: 1px; }
+.logout-btn { margin-left: auto; background: none; border: none; cursor: pointer; color: rgba(255,255,255,.25); }
+.logout-btn:hover { color: rgba(255,255,255,.5); }
+
+/* ── MAIN ─────────────────────────────────────────── */
+.main { margin-left: 240px; flex: 1; padding: 40px; }
+
+.page-header {
+  display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 36px;
+}
+.page-title { font-size: 26px; font-weight: 900; letter-spacing: -.03em; color: #0D0F17; }
+.page-sub { font-size: 13px; color: #A09C95; margin-top: 4px; }
+
+.btn-primary {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: #FF5533; color: #fff; border: none; border-radius: 10px;
+  padding: 11px 18px; font-size: 13px; font-weight: 700; cursor: pointer;
+  transition: background .15s, transform .1s; text-decoration: none;
+}
+.btn-primary:hover { background: #E8481F; }
+.btn-primary:active { transform: scale(.97); }
+
+/* ── STATS ─────────────────────────────────────────── */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+.stat-card {
+  background: #fff; border-radius: 16px; padding: 24px;
+  box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  transition: box-shadow .2s;
+}
+.stat-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.06); }
+.stat-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase;
+  color: #A09C95; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between;
+}
+.stat-icon {
+  width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center;
+}
+.stat-number { font-size: 44px; font-weight: 900; letter-spacing: -.04em; color: #0D0F17; line-height: 1; }
+.stat-desc { font-size: 12px; color: #A09C95; margin-top: 6px; }
+.stat-delta {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11px; font-weight: 700; margin-top: 8px;
+  color: #22C55E;
+}
+
+/* ── LIVE STRIP ─────────────────────────────────────── */
+.live-strip {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 24px;
+  background: rgba(34,197,94,.08); border: 1px solid rgba(34,197,94,.2);
+  border-radius: 10px; padding: 10px 14px; width: fit-content;
+}
+.live-dot { width: 7px; height: 7px; border-radius: 50%; background: #22C55E; animation: pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+.live-text { font-size: 12px; font-weight: 600; color: #16A34A; }
+
+/* ── INTERVENTION TABLE ─────────────────────────────── */
+.section-header {
+  display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;
+}
+.section-title { font-size: 16px; font-weight: 800; color: #0D0F17; letter-spacing: -.02em; }
+.section-link { font-size: 12px; font-weight: 600; color: #FF5533; text-decoration: none; }
+.section-link:hover { text-decoration: underline; }
+
+.table-wrap { background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04); }
+.table-wrap table { width: 100%; border-collapse: collapse; }
+.table-wrap thead th {
+  text-align: left; padding: 14px 20px;
+  font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: #A09C95; background: #FAFAF7; border-bottom: 1px solid #F0EDE6;
+}
+.table-wrap tbody tr { border-bottom: 1px solid #F7F4EE; transition: background .1s; }
+.table-wrap tbody tr:last-child { border-bottom: none; }
+.table-wrap tbody tr:hover { background: #FAFAF7; }
+.table-wrap tbody td { padding: 14px 20px; font-size: 13px; color: #3D3A35; }
+.td-title { font-weight: 600; color: #0D0F17; }
+.td-sub { font-size: 11px; color: #A09C95; margin-top: 2px; }
+.avatar-mini {
+  width: 24px; height: 24px; border-radius: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 9px; font-weight: 800; margin-right: 7px;
+}
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700;
+}
+.badge::before { content: ''; width: 5px; height: 5px; border-radius: 50%; }
+.badge-route { background: #FEF3C7; color: #92400E; }
+.badge-route::before { background: #F59E0B; }
+.badge-progress { background: #DBEAFE; color: #1E40AF; }
+.badge-progress::before { background: #3B82F6; }
+.badge-planned { background: #F1F0F7; color: #4B46A0; }
+.badge-planned::before { background: #6366F1; }
+.badge-done { background: #D1FAE5; color: #065F46; }
+.badge-done::before { background: #10B981; }
+.badge-cancelled { background: #FEE2E2; color: #991B1B; }
+.badge-cancelled::before { background: #EF4444; }
+
+.td-action a { font-size: 12px; font-weight: 600; color: #FF5533; text-decoration: none; }
+.td-action a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <svg width="34" height="34" viewBox="0 0 38 38" fill="none">
+      <rect width="38" height="38" rx="10" fill="#FF5533"/>
+      <line x1="11" y1="27" x2="27" y2="11" stroke="white" stroke-width="2.5" stroke-linecap="round" opacity="0.5"/>
+      <circle cx="11" cy="27" r="4.5" stroke="white" stroke-width="2.5" fill="none"/>
+      <circle cx="27" cy="11" r="5.5" fill="white"/>
+      <circle cx="27" cy="11" r="2.5" fill="#FF5533"/>
+    </svg>
+    <span class="wordmark">intervaneo</span>
+  </div>
+
+  <div class="sidebar-section">
+    <div class="sidebar-label">Principal</div>
+    <a href="dashboard.html" class="nav-item active">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="3" width="7" height="7" rx="1" stroke-width="2"/><rect x="3" y="14" width="7" height="7" rx="1" stroke-width="2"/><rect x="14" y="14" width="7" height="7" rx="1" stroke-width="2"/></svg>
+      Vue d'ensemble
+    </a>
+    <a href="interventions-list.html" class="nav-item">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2M9 12h6m-6 4h4"/></svg>
+      Interventions
+    </a>
+    <a href="clients-list.html" class="nav-item">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Clients
+    </a>
+    <a href="technicians-list.html" class="nav-item">
+      <svg width="15" height="15" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Équipe
+    </a>
+  </div>
+
+  <div class="sidebar-user">
+    <div class="user-avatar">MM</div>
+    <div>
+      <div class="user-name">Marie Martin</div>
+      <div class="user-role">Manager</div>
+    </div>
+    <button class="logout-btn" title="Déconnexion">
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+    </button>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Tableau de bord</h1>
+      <p class="page-sub">Dimanche 6 juillet 2026 — Bonne journée, Marie</p>
+    </div>
+    <a href="intervention-create.html" class="btn-primary">
+      <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"/></svg>
+      Nouvelle intervention
+    </a>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">
+        Aujourd'hui
+        <div class="stat-icon" style="background:#FFF0EC">
+          <svg width="13" height="13" fill="none" stroke="#FF5533" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        </div>
+      </div>
+      <div class="stat-number">8</div>
+      <div class="stat-desc">interventions planifiées</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">
+        Actives
+        <div class="stat-icon" style="background:#FEF9EC">
+          <svg width="13" height="13" fill="none" stroke="#F59E0B" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        </div>
+      </div>
+      <div class="stat-number" style="color:#F59E0B">3</div>
+      <div class="stat-desc">en route ou en cours</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">
+        Terminées
+        <div class="stat-icon" style="background:#ECFDF5">
+          <svg width="13" height="13" fill="none" stroke="#10B981" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+      </div>
+      <div class="stat-number" style="color:#10B981">5</div>
+      <div class="stat-desc">ce jour</div>
+      <div class="stat-delta">↑ +2 vs hier</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">
+        Équipe
+        <div class="stat-icon" style="background:#EEF2FF">
+          <svg width="13" height="13" fill="none" stroke="#6366F1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+        </div>
+      </div>
+      <div class="stat-number" style="color:#6366F1">6</div>
+      <div class="stat-desc">techniciens actifs</div>
+    </div>
+  </div>
+
+  <!-- Live strip -->
+  <div class="live-strip">
+    <div class="live-dot"></div>
+    <span class="live-text">Temps réel connecté — mises à jour automatiques</span>
+  </div>
+
+  <!-- Table -->
+  <div class="section-header">
+    <h2 class="section-title">Interventions du jour</h2>
+    <a href="interventions-list.html" class="section-link">Voir toutes →</a>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Intervention</th>
+          <th>Client</th>
+          <th>Technicien</th>
+          <th>Heure</th>
+          <th>Statut</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="td-title">Réparation chaudière</div><div class="td-sub">Chauffage / Plomberie</div></td>
+          <td>Sophie Bernard</td>
+          <td><span class="avatar-mini" style="background:#E0E7FF;color:#4F46E5">TD</span>Thomas Dubois</td>
+          <td>09:00</td>
+          <td><span class="badge badge-route">En route</span></td>
+          <td class="td-action"><a href="intervention-detail.html">Voir →</a></td>
+        </tr>
+        <tr>
+          <td><div class="td-title">Installation VMC</div><div class="td-sub">Ventilation</div></td>
+          <td>Jean Dupont</td>
+          <td><span class="avatar-mini" style="background:#D1FAE5;color:#065F46">PL</span>Pierre Lefèvre</td>
+          <td>10:30</td>
+          <td><span class="badge badge-progress">En cours</span></td>
+          <td class="td-action"><a href="intervention-detail.html">Voir →</a></td>
+        </tr>
+        <tr>
+          <td><div class="td-title">Fuite robinetterie</div><div class="td-sub">Plomberie</div></td>
+          <td>Claire Moreau</td>
+          <td><span class="avatar-mini" style="background:#E0E7FF;color:#4F46E5">TD</span>Thomas Dubois</td>
+          <td>14:00</td>
+          <td><span class="badge badge-planned">Planifiée</span></td>
+          <td class="td-action"><a href="intervention-detail.html">Voir →</a></td>
+        </tr>
+        <tr>
+          <td><div class="td-title">Entretien climatisation</div><div class="td-sub">Climatisation</div></td>
+          <td>Marc Leclerc</td>
+          <td><span class="avatar-mini" style="background:#EDE9FE;color:#6D28D9">AL</span>Antoine Lambert</td>
+          <td>08:00</td>
+          <td><span class="badge badge-done">Terminée</span></td>
+          <td class="td-action"><a href="intervention-detail.html">Voir →</a></td>
+        </tr>
+        <tr>
+          <td><div class="td-title">Diagnostic électrique</div><div class="td-sub">Électricité</div></td>
+          <td>Isabelle Petit</td>
+          <td><span class="avatar-mini" style="background:#D1FAE5;color:#065F46">PL</span>Pierre Lefèvre</td>
+          <td>15:30</td>
+          <td><span class="badge badge-planned">Planifiée</span></td>
+          <td class="td-action"><a href="intervention-detail.html">Voir →</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+</main>
+</body>
+</html>
