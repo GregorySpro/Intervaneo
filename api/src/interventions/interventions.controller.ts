@@ -14,9 +14,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname, join } from 'path';
-import { existsSync, mkdirSync } from 'fs';
+import { memoryStorage } from 'multer';
 import { InterventionsService } from './interventions.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../common/guards/roles.guard';
@@ -28,16 +26,7 @@ import { UpdateInterventionDto } from './dto/update-intervention.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { InterventionStatus, Role } from '@prisma/client';
 
-const UPLOADS_DIR = join(process.cwd(), 'uploads');
-if (!existsSync(UPLOADS_DIR)) mkdirSync(UPLOADS_DIR, { recursive: true });
-
-const imageStorage = diskStorage({
-  destination: UPLOADS_DIR,
-  filename: (_req, file, cb) => {
-    const unique = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
-    cb(null, `${unique}${extname(file.originalname)}`);
-  },
-});
+const imageStorage = memoryStorage();
 
 const imageFilter = (_req: unknown, file: Express.Multer.File, cb: (e: Error | null, ok: boolean) => void) => {
   if (file.mimetype.startsWith('image/')) cb(null, true);
@@ -112,7 +101,7 @@ export class InterventionsController {
     @UploadedFiles() files: Express.Multer.File[],
   ) {
     if (!files?.length) throw new BadRequestException('No files uploaded');
-    return this.interventionsService.addPhotos(user.tenantId, id, user, files.map((f) => f.filename));
+    return this.interventionsService.addPhotos(user.tenantId, id, user, files);
   }
 
   @Delete(':id/photos/:photoId')
@@ -132,6 +121,6 @@ export class InterventionsController {
     @UploadedFile() file: Express.Multer.File,
   ) {
     if (!file) throw new BadRequestException('No file uploaded');
-    return this.interventionsService.saveSignature(user.tenantId, id, user, file.filename);
+    return this.interventionsService.saveSignature(user.tenantId, id, user, file);
   }
 }

@@ -11,6 +11,7 @@ import { StripeModule } from './stripe/stripe.module';
 import { AdminModule } from './admin/admin.module';
 import { ActiveTenantMiddleware } from './common/middleware/active-tenant.middleware';
 import { ActivityLogModule } from './activity-log/activity-log.module';
+import { StorageModule } from './storage/storage.module';
 
 @Module({
   imports: [
@@ -29,6 +30,7 @@ import { ActivityLogModule } from './activity-log/activity-log.module';
     StripeModule,
     AdminModule,
     ActivityLogModule,
+    StorageModule,
   ],
   providers: [
     {

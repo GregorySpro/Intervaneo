@@ -4,13 +4,12 @@ import {
   ForbiddenException,
   BadRequestException,
 } from '@nestjs/common';
-import { unlink } from 'fs/promises';
-import { join } from 'path';
 import { PrismaService } from '../prisma/prisma.service';
 import { InterventionsGateway } from '../gateway/interventions.gateway';
 import { TranslationService } from '../translation/translation.service';
 import { NotificationService } from '../notification/notification.service';
 import { ActivityLogService } from '../activity-log/activity-log.service';
+import { StorageService } from '../storage/storage.service';
 import { CreateInterventionDto } from './dto/create-intervention.dto';
 import { UpdateInterventionDto } from './dto/update-intervention.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
@@ -45,6 +44,7 @@ export class InterventionsService {
     private translation: TranslationService,
     private notification: NotificationService,
     private activityLog: ActivityLogService,
+    private storage: StorageService,
   ) {}
 
   findAll(
@@ -246,18 +246,17 @@ export class InterventionsService {
     return updated;
   }
 
-  async addPhotos(tenantId: string, id: string, user: JwtPayload, filenames: string[]) {
+  async addPhotos(tenantId: string, id: string, user: JwtPayload, files: Express.Multer.File[]) {
     const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
     if (!intervention) throw new NotFoundException();
     if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) throw new ForbiddenException();
 
-    const baseUrl = process.env.API_BASE_URL ?? 'http://localhost:3000';
+    const urls = await Promise.all(
+      files.map((f) => this.storage.upload(f.buffer, f.mimetype, f.originalname, `${tenantId}/photos`)),
+    );
+
     await this.prisma.interventionPhoto.createMany({
-      data: filenames.map((filename) => ({
-        interventionId: id,
-        url: `${baseUrl}/uploads/${filename}`,
-        uploadedById: user.sub,
-      })),
+      data: urls.map((url) => ({ interventionId: id, url, uploadedById: user.sub })),
     });
 
     return this.prisma.intervention.findFirst({ where: { id, tenantId }, include: INTERVENTION_INCLUDE });
@@ -272,23 +271,22 @@ export class InterventionsService {
     if (!photo || photo.interventionId !== id) throw new NotFoundException();
 
     await this.prisma.interventionPhoto.delete({ where: { id: photoId } });
-
-    const filename = photo.url.split('/uploads/').pop();
-    if (filename) {
-      const filePath = join(process.cwd(), 'uploads', filename);
-      unlink(filePath).catch(() => undefined);
-    }
+    void this.storage.delete(photo.url);
 
     return { deleted: photoId };
   }
 
-  async saveSignature(tenantId: string, id: string, user: JwtPayload, filename: string) {
+  async saveSignature(tenantId: string, id: string, user: JwtPayload, file: Express.Multer.File) {
     const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
     if (!intervention) throw new NotFoundException();
     if (user.role === Role.TECHNICIAN && intervention.technicianId !== user.sub) throw new ForbiddenException();
 
-    const baseUrl = process.env.API_BASE_URL ?? 'http://localhost:3000';
-    const signatureUrl = `${baseUrl}/uploads/${filename}`;
+    const signatureUrl = await this.storage.upload(
+      file.buffer,
+      file.mimetype,
+      file.originalname,
+      `${tenantId}/signatures`,
+    );
 
     return this.prisma.intervention.update({
       where: { id },
