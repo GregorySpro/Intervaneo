@@ -96,6 +96,7 @@
     "clientSection": "Cliente",
     "cancelBtn": "Cancelar",
     "confirmCancel": "¿Cancelar esta intervención?",
+    "confirmCancelBody": "Esta acción es irreversible. La intervención pasará al estado Cancelado.",
     "notFound": "Intervención no encontrada",
     "nextStatus": {
       "PLANNED": "Iniciar ruta",

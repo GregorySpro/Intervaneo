@@ -13,7 +13,7 @@ import { ConfigService } from '@nestjs/config';
 import { Logger } from '@nestjs/common';
 
 @WebSocketGateway({
-  cors: { origin: '*' },
+  cors: { origin: process.env.ALLOWED_ORIGINS?.split(',') ?? ['http://localhost:3001'] },
   namespace: '/ws',
 })
 export class InterventionsGateway implements OnGatewayConnection, OnGatewayDisconnect {

@@ -7,17 +7,18 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { localized, getDeviceLocale } from '@/lib/localized';
+import { t } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth-context';
 import { StatusBadge, STATUS_BORDER_COLOR } from '@/components/StatusBadge';
 import { Intervention, InterventionStatus } from '@/types';
 import { useSocket } from '@/lib/socket';
 
-const FILTERS: { label: string; value: InterventionStatus | '' }[] = [
-  { label: 'Toutes',   value: '' },
-  { label: 'Planif.',  value: 'PLANNED' },
-  { label: 'En route', value: 'ON_ROUTE' },
-  { label: 'En cours', value: 'IN_PROGRESS' },
-  { label: 'Terminé',  value: 'COMPLETED' },
+const FILTERS: { labelKey: 'filterAll' | 'filterPlanned' | 'filterOnRoute' | 'filterInProgress' | 'filterCompleted'; value: InterventionStatus | '' }[] = [
+  { labelKey: 'filterAll',         value: '' },
+  { labelKey: 'filterPlanned',     value: 'PLANNED' },
+  { labelKey: 'filterOnRoute',     value: 'ON_ROUTE' },
+  { labelKey: 'filterInProgress',  value: 'IN_PROGRESS' },
+  { labelKey: 'filterCompleted',   value: 'COMPLETED' },
 ];
 
 export default function InterventionsListScreen() {
@@ -59,14 +60,14 @@ export default function InterventionsListScreen() {
     return localized(i.titleI18n, i.title, locale).toLowerCase().includes(search.toLowerCase());
   });
 
-  const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const today = new Date().toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.greeting}>Bonjour, {user?.firstName} 👋</Text>
+          <Text style={styles.greeting}>{t('greeting')}, {user?.firstName} 👋</Text>
           <Text style={styles.date}>{today}</Text>
         </View>
         <View style={styles.headerActions}>
@@ -87,7 +88,7 @@ export default function InterventionsListScreen() {
           style={styles.searchInput}
           value={search}
           onChangeText={setSearch}
-          placeholder="🔍  Rechercher une intervention…"
+          placeholder={t('searchPlaceholder')}
           placeholderTextColor="rgba(255,255,255,0.3)"
         />
       </View>
@@ -106,7 +107,7 @@ export default function InterventionsListScreen() {
               onPress={() => setFilter(item.value)}
             >
               <Text style={[styles.filterTxt, filter === item.value && styles.filterTxtActive]}>
-                {item.label}
+                {t(item.labelKey)}
               </Text>
             </TouchableOpacity>
           )}
@@ -126,7 +127,7 @@ export default function InterventionsListScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF5533" />}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyTxt}>Aucune intervention</Text>
+              <Text style={styles.emptyTxt}>{t('noInterventions')}</Text>
             </View>
           }
           renderItem={({ item }) => (
@@ -142,7 +143,7 @@ export default function InterventionsListScreen() {
               <View style={styles.cardMeta}>
                 {item.client && <Text style={styles.metaTxt}>{item.client.name}</Text>}
                 <Text style={styles.metaTxt}>
-                  {new Date(item.scheduledAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                  {new Date(item.scheduledAt).toLocaleDateString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                 </Text>
               </View>
               {item.address && (

@@ -1,4 +1,4 @@
-{
+﻿{
   "common": {
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -96,6 +96,7 @@
     "clientSection": "Client",
     "cancelBtn": "Annuler",
     "confirmCancel": "Annuler cette intervention ?",
+    "confirmCancelBody": "Cette action est irréversible. L'intervention passera au statut Annulé.",
     "notFound": "Intervention introuvable",
     "nextStatus": {
       "PLANNED": "Démarrer la route",

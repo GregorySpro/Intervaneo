@@ -1,37 +1,27 @@
 import { useEffect, useState } from 'react';
 import {
   View, Text, ScrollView, TouchableOpacity, StyleSheet,
-  Linking, Alert, ActivityIndicator, Image, FlatList,
+  Linking, Alert, ActivityIndicator, Image, FlatList, Platform,
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { api } from '@/lib/api';
 import { localized, getDeviceLocale } from '@/lib/localized';
+import { t } from '@/lib/i18n';
 import { Intervention, InterventionStatus } from '@/types';
 import { StatusBadge } from '@/components/StatusBadge';
 import { useSocket } from '@/lib/socket';
 
-const STATUS_LABELS: Record<InterventionStatus, string> = {
-  PLANNED:     'Planned',
-  ON_ROUTE:    'On route',
-  IN_PROGRESS: 'In progress',
-  COMPLETED:   'Completed',
-  CANCELLED:   'Cancelled',
+const STATUS_LABEL_KEYS: Record<InterventionStatus, 'statusPlanned' | 'statusOnRoute' | 'statusInProgress' | 'statusCompleted' | 'statusCancelled'> = {
+  PLANNED:     'statusPlanned',
+  ON_ROUTE:    'statusOnRoute',
+  IN_PROGRESS: 'statusInProgress',
+  COMPLETED:   'statusCompleted',
+  CANCELLED:   'statusCancelled',
 };
 
-const STEPS: { status: InterventionStatus; label: string }[] = [
-  { status: 'PLANNED',     label: 'Planif.' },
-  { status: 'ON_ROUTE',    label: 'En route' },
-  { status: 'IN_PROGRESS', label: 'En cours' },
-  { status: 'COMPLETED',   label: 'Terminée' },
-];
-
-const NEXT_LABEL: Partial<Record<InterventionStatus, string>> = {
-  PLANNED:     '🚗  Démarrer la route',
-  ON_ROUTE:    '🔧  Commencer l\'intervention',
-  IN_PROGRESS: '✅  Marquer terminée',
-};
+const STEP_STATUSES: InterventionStatus[] = ['PLANNED', 'ON_ROUTE', 'IN_PROGRESS', 'COMPLETED'];
 
 const NEXT_STATUS: Partial<Record<InterventionStatus, InterventionStatus>> = {
   PLANNED:     'ON_ROUTE',
@@ -72,7 +62,7 @@ export default function InterventionDetailScreen() {
       const { data } = await api.patch(`/interventions/${id}/status`, { status: next });
       setIntervention(data);
     } catch {
-      Alert.alert('Erreur', 'Impossible de changer le statut');
+      Alert.alert(t('error'), t('errorStatus'));
     } finally {
       setUpdating(false);
     }
@@ -81,7 +71,7 @@ export default function InterventionDetailScreen() {
   const pickAndUploadPhoto = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission refusée', 'Autorisez l\'accès à la galerie pour ajouter des photos.');
+      Alert.alert(t('permissionDenied'), t('permissionPhotoMsg'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -105,7 +95,7 @@ export default function InterventionDetailScreen() {
       });
       setIntervention(data);
     } catch {
-      Alert.alert('Erreur', 'Impossible d\'ajouter les photos');
+      Alert.alert(t('error'), t('errorPhoto'));
     } finally {
       setUploadingPhoto(false);
     }
@@ -114,7 +104,7 @@ export default function InterventionDetailScreen() {
   const pickAndUploadSignature = async () => {
     const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (status !== 'granted') {
-      Alert.alert('Permission refusée', 'Autorisez l\'accès à la galerie.');
+      Alert.alert(t('permissionDenied'), t('permissionSignatureMsg'));
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 });
@@ -133,7 +123,7 @@ export default function InterventionDetailScreen() {
       });
       setIntervention(data);
     } catch {
-      Alert.alert('Erreur', 'Impossible d\'enregistrer la signature');
+      Alert.alert(t('error'), t('errorSignature'));
     } finally {
       setUploadingSignature(false);
     }
@@ -162,14 +152,19 @@ export default function InterventionDetailScreen() {
   if (!intervention) {
     return (
       <View style={[styles.root, { justifyContent: 'center', alignItems: 'center' }]}>
-        <Text style={{ color: 'rgba(255,255,255,0.5)' }}>Intervention introuvable</Text>
+        <Text style={{ color: 'rgba(255,255,255,0.5)' }}>{t('notFound')}</Text>
       </View>
     );
   }
 
   const locale = getDeviceLocale();
-  const stepIdx = STEPS.findIndex((s) => s.status === intervention.status);
-  const nextLabel = NEXT_LABEL[intervention.status];
+  const stepIdx = STEP_STATUSES.indexOf(intervention.status);
+  const nextStatusKey = NEXT_STATUS[intervention.status];
+  const nextLabelMap: Partial<Record<InterventionStatus, 'nextStatusPlanned' | 'nextStatusOnRoute' | 'nextStatusInProgress'>> = {
+    PLANNED: 'nextStatusPlanned', ON_ROUTE: 'nextStatusOnRoute', IN_PROGRESS: 'nextStatusInProgress',
+  };
+  const nextLabelKey = nextLabelMap[intervention.status];
+  const nextLabel = nextLabelKey ? t(nextLabelKey) : null;
   const canAdvance = !!nextLabel && intervention.status !== 'CANCELLED';
 
   return (
@@ -188,19 +183,22 @@ export default function InterventionDetailScreen() {
         {intervention.status !== 'CANCELLED' && (
           <View style={styles.stepperCard}>
             <View style={styles.stepper}>
-              {STEPS.map((step, idx) => {
+              {STEP_STATUSES.map((status, idx) => {
                 const done = idx < stepIdx || intervention.status === 'COMPLETED';
                 const active = idx === stepIdx;
+                const stepLabelKeys: Record<InterventionStatus, 'stepPlanned' | 'stepOnRoute' | 'stepInProgress' | 'stepCompleted'> = {
+                  PLANNED: 'stepPlanned', ON_ROUTE: 'stepOnRoute', IN_PROGRESS: 'stepInProgress', COMPLETED: 'stepCompleted', CANCELLED: 'stepCompleted',
+                };
                 return (
-                  <View key={step.status} style={styles.stepWrap}>
+                  <View key={status} style={styles.stepWrap}>
                     <View style={[styles.stepDot,
                       done && { backgroundColor: '#22c55e' },
                       active && { backgroundColor: '#FF5533' },
                     ]}>
                       <Text style={styles.stepDotTxt}>{done ? '✓' : idx + 1}</Text>
                     </View>
-                    <Text style={[styles.stepLabel, active && { color: '#FF5533' }]}>{step.label}</Text>
-                    {idx < STEPS.length - 1 && (
+                    <Text style={[styles.stepLabel, active && { color: '#FF5533' }]}>{t(stepLabelKeys[status])}</Text>
+                    {idx < STEP_STATUSES.length - 1 && (
                       <View style={[styles.stepLine, done && { backgroundColor: '#22c55e' }]} />
                     )}
                   </View>
@@ -212,13 +210,13 @@ export default function InterventionDetailScreen() {
 
         {/* Date & Adresse */}
         <View style={styles.infoCard}>
-          <Text style={styles.cardLabel}>DÉTAILS</Text>
+          <Text style={styles.cardLabel}>{t('detailsSection')}</Text>
           <View style={styles.infoRow}>
             <Text style={styles.infoIcon}>🗓</Text>
             <View>
-              <Text style={styles.infoTitle}>Planifiée le</Text>
+              <Text style={styles.infoTitle}>{t('scheduledAt')}</Text>
               <Text style={styles.infoValue}>
-                {new Date(intervention.scheduledAt).toLocaleString('fr-FR', { dateStyle: 'full', timeStyle: 'short' })}
+                {new Date(intervention.scheduledAt).toLocaleString(locale, { dateStyle: 'full', timeStyle: 'short' })}
               </Text>
             </View>
           </View>
@@ -226,7 +224,7 @@ export default function InterventionDetailScreen() {
             <View style={styles.infoRow}>
               <Text style={styles.infoIcon}>⏱</Text>
               <View>
-                <Text style={styles.infoTitle}>Durée estimée</Text>
+                <Text style={styles.infoTitle}>{t('estimatedDuration')}</Text>
                 <Text style={styles.infoValue}>{intervention.estimatedHours}h</Text>
               </View>
             </View>
@@ -235,7 +233,7 @@ export default function InterventionDetailScreen() {
             <View style={styles.infoRow}>
               <Text style={styles.infoIcon}>📍</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.infoTitle}>Adresse</Text>
+                <Text style={styles.infoTitle}>{t('address')}</Text>
                 <Text style={styles.infoValue}>
                   {intervention.address.street}{'\n'}{intervention.address.postalCode} {intervention.address.city}
                 </Text>
@@ -246,7 +244,7 @@ export default function InterventionDetailScreen() {
             <View style={styles.infoRow}>
               <Text style={styles.infoIcon}>📋</Text>
               <View style={{ flex: 1 }}>
-                <Text style={styles.infoTitle}>Notes</Text>
+                <Text style={styles.infoTitle}>{t('notes')}</Text>
                 <Text style={styles.infoValue}>{localized(intervention.descriptionI18n, intervention.description ?? '', locale)}</Text>
               </View>
             </View>
@@ -256,7 +254,7 @@ export default function InterventionDetailScreen() {
         {/* Client */}
         {intervention.client && (
           <View style={styles.infoCard}>
-            <Text style={styles.cardLabel}>CLIENT</Text>
+            <Text style={styles.cardLabel}>{t('clientSection')}</Text>
             <Text style={styles.personName}>{intervention.client.name}</Text>
             {intervention.client.company && (
               <Text style={styles.personSub}>{intervention.client.company}</Text>
@@ -272,16 +270,16 @@ export default function InterventionDetailScreen() {
         {/* Historique */}
         {intervention.statusLogs && intervention.statusLogs.length > 0 && (
           <View style={styles.infoCard}>
-            <Text style={styles.cardLabel}>HISTORIQUE</Text>
+            <Text style={styles.cardLabel}>{t('historySection')}</Text>
             {intervention.statusLogs.map((log) => (
               <View key={log.id} style={styles.logRow}>
                 <View style={styles.logDot} />
                 <View>
                   <Text style={styles.logStatus}>
-                    {log.fromStatus ? `${STATUS_LABELS[log.fromStatus]} → ` : ''}{STATUS_LABELS[log.toStatus]}
+                    {log.fromStatus ? `${t(STATUS_LABEL_KEYS[log.fromStatus])} → ` : ''}{t(STATUS_LABEL_KEYS[log.toStatus])}
                   </Text>
                   <Text style={styles.logMeta}>
-                    {log.changedBy.firstName} • {new Date(log.createdAt).toLocaleString('fr-FR')}
+                    {log.changedBy.firstName} • {new Date(log.createdAt).toLocaleString(locale)}
                   </Text>
                   {log.note && <Text style={styles.logNote}>{log.note}</Text>}
                 </View>
@@ -292,7 +290,7 @@ export default function InterventionDetailScreen() {
         {/* Photos */}
         <View style={styles.infoCard}>
           <View style={styles.sectionRow}>
-            <Text style={styles.cardLabel}>PHOTOS</Text>
+            <Text style={styles.cardLabel}>{t('photosSection')}</Text>
             <TouchableOpacity
               onPress={pickAndUploadPhoto}
               disabled={uploadingPhoto}
@@ -300,12 +298,12 @@ export default function InterventionDetailScreen() {
             >
               {uploadingPhoto
                 ? <ActivityIndicator color="#FF5533" size="small" />
-                : <Text style={styles.smallBtnTxt}>+ Ajouter</Text>
+                : <Text style={styles.smallBtnTxt}>{t('addPhoto')}</Text>
               }
             </TouchableOpacity>
           </View>
           {(!intervention.photos || intervention.photos.length === 0) ? (
-            <Text style={styles.emptySection}>Aucune photo</Text>
+            <Text style={styles.emptySection}>{t('noPhotos')}</Text>
           ) : (
             <FlatList
               horizontal
@@ -323,7 +321,7 @@ export default function InterventionDetailScreen() {
         {/* Signature */}
         <View style={styles.infoCard}>
           <View style={styles.sectionRow}>
-            <Text style={styles.cardLabel}>SIGNATURE CLIENT</Text>
+            <Text style={styles.cardLabel}>{t('signatureSection')}</Text>
             {!intervention.signatureUrl && (
               <TouchableOpacity
                 onPress={pickAndUploadSignature}
@@ -332,7 +330,7 @@ export default function InterventionDetailScreen() {
               >
                 {uploadingSignature
                   ? <ActivityIndicator color="#FF5533" size="small" />
-                  : <Text style={styles.smallBtnTxt}>+ Signer</Text>
+                  : <Text style={styles.smallBtnTxt}>{t('addSignature')}</Text>
                 }
               </TouchableOpacity>
             )}
@@ -340,10 +338,10 @@ export default function InterventionDetailScreen() {
           {intervention.signatureUrl ? (
             <View style={{ alignItems: 'center', marginTop: 8, gap: 6 }}>
               <Image source={{ uri: intervention.signatureUrl }} style={styles.signatureImg} resizeMode="contain" />
-              <Text style={{ color: '#22c55e', fontSize: 12, fontWeight: '700' }}>✓ Signature obtenue</Text>
+              <Text style={{ color: '#22c55e', fontSize: 12, fontWeight: '700' }}>{t('signatureOk')}</Text>
             </View>
           ) : (
-            <Text style={styles.emptySection}>Aucune signature</Text>
+            <Text style={styles.emptySection}>{t('noSignature')}</Text>
           )}
         </View>
       </ScrollView>
@@ -353,7 +351,7 @@ export default function InterventionDetailScreen() {
         <View style={[styles.bottomBar, { paddingBottom: insets.bottom + 12 }]}>
           {intervention.address && (
             <TouchableOpacity style={styles.gpsBtn} onPress={openGPS} activeOpacity={0.85}>
-              <Text style={styles.gpsTxt}>🗺 Itinéraire</Text>
+              <Text style={styles.gpsTxt}>{t('itinerary')}</Text>
             </TouchableOpacity>
           )}
           {canAdvance && (
@@ -374,8 +372,6 @@ export default function InterventionDetailScreen() {
     </View>
   );
 }
-
-import { Platform } from 'react-native';
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: '#0D0F17' },

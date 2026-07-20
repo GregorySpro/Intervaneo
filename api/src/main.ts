@@ -1,5 +1,5 @@
-import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { NestFactory, NestApplication } from '@nestjs/core';
+import { ValidationPipe, Logger } from '@nestjs/common';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { PrismaExceptionFilter } from './common/filters/prisma-exception.filter';
@@ -34,6 +34,6 @@ async function bootstrap() {
   );
 
   await app.listen(process.env.PORT ?? 3000);
-  console.log(`🚀 Intervaneo API running on: ${await app.getUrl()}/api/v1`);
+  new Logger(NestApplication.name).log(`API running on: ${await app.getUrl()}/api/v1`);
 }
 bootstrap();

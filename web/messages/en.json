@@ -96,6 +96,7 @@
     "clientSection": "Client",
     "cancelBtn": "Cancel",
     "confirmCancel": "Cancel this intervention?",
+    "confirmCancelBody": "This action cannot be undone. The intervention will be set to Cancelled.",
     "notFound": "Intervention not found",
     "nextStatus": {
       "PLANNED": "Start route",

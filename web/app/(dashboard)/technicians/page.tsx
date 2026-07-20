@@ -13,7 +13,7 @@ export default function TechniciansPage() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: 'Demo1234!', role: 'TECHNICIAN' });
+  const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '', role: 'TECHNICIAN' });
   const [saving, setSaving] = useState(false);
 
   const fetchUsers = () => {
@@ -32,7 +32,7 @@ export default function TechniciansPage() {
       await api.post('/users/invite', form);
       toast.success(t('successInvite'));
       setShowModal(false);
-      setForm({ firstName: '', lastName: '', email: '', phone: '', password: 'Demo1234!', role: 'TECHNICIAN' });
+      setForm({ firstName: '', lastName: '', email: '', phone: '', password: '', role: 'TECHNICIAN' });
       fetchUsers();
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message;

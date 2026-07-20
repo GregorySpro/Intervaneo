@@ -6,6 +6,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { api } from '@/lib/api';
+import { t, tFeatures } from '@/lib/i18n';
 import { useAuth } from '@/lib/auth-context';
 
 type Plan = 'STARTER' | 'PRO' | 'ENTERPRISE';
@@ -18,18 +19,6 @@ interface Subscription {
   isActive: boolean;
 }
 
-const PLAN_PRICE: Record<Plan, string> = {
-  STARTER: 'Gratuit',
-  PRO: '79 € / mois',
-  ENTERPRISE: '199 € / mois',
-};
-
-const PLAN_FEATURES: Record<Plan, string[]> = {
-  STARTER: ['5 utilisateurs', '50 interventions / mois', 'Support email'],
-  PRO: ['20 utilisateurs', 'Interventions illimitées', 'Notifications SMS/email', 'Support prioritaire', 'API access'],
-  ENTERPRISE: ['Utilisateurs illimités', 'Tout PRO inclus', 'SLA garanti', 'Gestionnaire dédié', 'SSO / SAML'],
-};
-
 const STATUS_COLOR: Record<SubscriptionStatus, string> = {
   active: '#22c55e',
   trialing: '#6366f1',
@@ -38,12 +27,18 @@ const STATUS_COLOR: Record<SubscriptionStatus, string> = {
   suspended: '#ef4444',
 };
 
-const STATUS_LABEL: Record<SubscriptionStatus, string> = {
-  active: 'Actif',
-  trialing: "Période d'essai",
-  past_due: 'Paiement en retard',
-  canceled: 'Annulé',
-  suspended: 'Suspendu',
+const STATUS_LABEL_KEY: Record<SubscriptionStatus, 'statusActive' | 'statusTrialing' | 'statusPastDue' | 'statusCanceled' | 'statusSuspended'> = {
+  active: 'statusActive',
+  trialing: 'statusTrialing',
+  past_due: 'statusPastDue',
+  canceled: 'statusCanceled',
+  suspended: 'statusSuspended',
+};
+
+const PLAN_PRICE_KEY: Record<Plan, 'planPriceStarter' | 'planPricePro' | 'planPriceEnterprise'> = {
+  STARTER: 'planPriceStarter',
+  PRO: 'planPricePro',
+  ENTERPRISE: 'planPriceEnterprise',
 };
 
 const PLAN_COLOR: Record<Plan, string> = {
@@ -76,8 +71,8 @@ export default function BillingScreen() {
           <Text style={styles.backArrow}>←</Text>
         </TouchableOpacity>
         <View>
-          <Text style={styles.title}>Abonnement</Text>
-          <Text style={styles.subtitle}>Plan et facturation</Text>
+          <Text style={styles.title}>{t('billing')}</Text>
+          <Text style={styles.subtitle}>{t('billingSubtitle')}</Text>
         </View>
       </View>
 
@@ -97,30 +92,30 @@ export default function BillingScreen() {
                 <View style={styles.statusRow}>
                   <View style={[styles.statusDot, { backgroundColor: STATUS_COLOR[sub.status] }]} />
                   <Text style={[styles.statusText, { color: STATUS_COLOR[sub.status] }]}>
-                    {STATUS_LABEL[sub.status]}
+                    {t(STATUS_LABEL_KEY[sub.status])}
                   </Text>
                 </View>
               </View>
 
-              <Text style={styles.planPrice}>{PLAN_PRICE[sub.plan]}</Text>
+              <Text style={styles.planPrice}>{t(PLAN_PRICE_KEY[sub.plan])}</Text>
 
               {sub.currentPeriodEnd && (
                 <Text style={styles.periodEnd}>
-                  Renouvellement le {new Date(sub.currentPeriodEnd).toLocaleDateString('fr-FR')}
+                  {t('renewsOn')} {new Date(sub.currentPeriodEnd).toLocaleDateString()}
                 </Text>
               )}
 
               {sub.status === 'past_due' && (
                 <View style={styles.warningBanner}>
                   <Text style={styles.warningIcon}>⚠️</Text>
-                  <Text style={styles.warningText}>Paiement en retard — mettez à jour votre moyen de paiement</Text>
+                  <Text style={styles.warningText}>{t('paymentPastDue')}</Text>
                 </View>
               )}
 
               {!sub.isActive && (
                 <View style={styles.suspendedBanner}>
                   <Text style={styles.warningIcon}>🚫</Text>
-                  <Text style={styles.suspendedText}>Compte suspendu — contactez le support ou régularisez votre abonnement</Text>
+                  <Text style={styles.suspendedText}>{t('accountSuspended')}</Text>
                 </View>
               )}
             </View>
@@ -129,8 +124,8 @@ export default function BillingScreen() {
           {/* Features of current plan */}
           {sub && (
             <View style={styles.featuresCard}>
-              <Text style={styles.sectionLabel}>Fonctionnalités incluses</Text>
-              {PLAN_FEATURES[sub.plan].map((f) => (
+              <Text style={styles.sectionLabel}>{t('featuresIncluded')}</Text>
+              {tFeatures(sub.plan).map((f) => (
                 <View key={f} style={styles.featureRow}>
                   <Text style={styles.checkMark}>✓</Text>
                   <Text style={styles.featureText}>{f}</Text>
@@ -140,7 +135,7 @@ export default function BillingScreen() {
           )}
 
           {/* Plans overview */}
-          <Text style={styles.sectionLabel}>Plans disponibles</Text>
+          <Text style={styles.sectionLabel}>{t('availablePlans')}</Text>
           {(['STARTER', 'PRO', 'ENTERPRISE'] as Plan[]).map((plan) => {
             const isCurrent = sub?.plan === plan;
             return (
@@ -148,14 +143,14 @@ export default function BillingScreen() {
                 <View style={styles.planCardHeader}>
                   <View style={[styles.planDot, { backgroundColor: PLAN_COLOR[plan] }]} />
                   <Text style={styles.planCardName}>{plan}</Text>
-                  <Text style={[styles.planCardPrice, { color: PLAN_COLOR[plan] }]}>{PLAN_PRICE[plan]}</Text>
+                  <Text style={[styles.planCardPrice, { color: PLAN_COLOR[plan] }]}>{t(PLAN_PRICE_KEY[plan])}</Text>
                   {isCurrent && (
                     <View style={styles.currentBadge}>
-                      <Text style={styles.currentBadgeText}>Actuel</Text>
+                      <Text style={styles.currentBadgeText}>{t('currentBadge')}</Text>
                     </View>
                   )}
                 </View>
-                {PLAN_FEATURES[plan].slice(0, 2).map((f) => (
+                {tFeatures(plan).slice(0, 2).map((f) => (
                   <Text key={f} style={styles.planFeatureText}>· {f}</Text>
                 ))}
               </View>
@@ -165,16 +160,14 @@ export default function BillingScreen() {
           {/* Manager actions */}
           {isManager && (
             <View style={styles.managerSection}>
-              <Text style={styles.sectionLabel}>Gérer l'abonnement</Text>
-              <Text style={styles.managerNote}>
-                Les changements de plan s'effectuent depuis l'interface web.
-              </Text>
+              <Text style={styles.sectionLabel}>{t('manageSubscription')}</Text>
+              <Text style={styles.managerNote}>{t('manageBillingNote')}</Text>
               <TouchableOpacity
                 style={styles.webBtn}
                 onPress={() => Linking.openURL('https://app.intervaneo.fr/billing')}
                 activeOpacity={0.8}
               >
-                <Text style={styles.webBtnText}>🔗  Ouvrir la page facturation</Text>
+                <Text style={styles.webBtnText}>{t('openBillingPage')}</Text>
               </TouchableOpacity>
             </View>
           )}

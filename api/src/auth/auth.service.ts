@@ -30,6 +30,11 @@ export class AuthService {
     const valid = await bcrypt.compare(dto.password, user.passwordHash);
     if (!valid) throw new UnauthorizedException('Identifiants invalides');
 
+    // Purge expired tokens for this user (housekeeping, fire-and-forget)
+    void this.prisma.refreshToken.deleteMany({
+      where: { userId: user.id, expiresAt: { lt: new Date() } },
+    });
+
     return this.issueTokenPair(user.id, user.email, user.tenantId, user.role);
   }
 

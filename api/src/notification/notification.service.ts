@@ -38,6 +38,12 @@ export class NotificationService {
     await this.send(payload.clientEmail, subject, html);
   }
 
+  async notifyCancelled(payload: ClientNotificationPayload): Promise<void> {
+    const subject = `Intervention annulée — ${payload.interventionTitle}`;
+    const html = this.buildCancelledEmail(payload);
+    await this.send(payload.clientEmail, subject, html);
+  }
+
   private async send(to: string, subject: string, html: string): Promise<void> {
     if (!this.enabled) {
       this.logger.warn(`[Email skipped — no SENDGRID_API_KEY] To: ${to} | Subject: ${subject}`);
@@ -67,6 +73,28 @@ export class NotificationService {
           ${addr ? `<p style="margin:0 0 16px">📍 <strong>Adresse :</strong> ${addr}</p>` : ''}
           <p style="margin:0;color:#6B6864;font-size:13px">
             Une question ? Répondez directement à cet email.
+          </p>
+          <hr style="border:none;border-top:1px solid #E8E4DC;margin:24px 0"/>
+          <p style="margin:0;color:#B0ACA4;font-size:11px">Intervaneo — gestion d'interventions terrain</p>
+        </div>
+      </div>
+    `;
+  }
+
+  private buildCancelledEmail(p: ClientNotificationPayload): string {
+    return `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;color:#0D0F17">
+        <div style="background:#9ca3af;padding:28px 32px;border-radius:16px 16px 0 0">
+          <h1 style="color:#fff;margin:0;font-size:22px">Intervention annulée ❌</h1>
+        </div>
+        <div style="background:#F3EFE8;padding:28px 32px;border-radius:0 0 16px 16px">
+          <p style="margin:0 0 16px">Bonjour <strong>${p.clientName}</strong>,</p>
+          <p style="margin:0 0 16px">
+            Nous vous informons que l'intervention <strong>${p.interventionTitle}</strong>
+            prévue avec <strong>${p.technicianName}</strong> a été annulée.
+          </p>
+          <p style="margin:0;color:#6B6864;font-size:13px">
+            Pour toute question, répondez directement à cet email.
           </p>
           <hr style="border:none;border-top:1px solid #E8E4DC;margin:24px 0"/>
           <p style="margin:0;color:#B0ACA4;font-size:11px">Intervaneo — gestion d'interventions terrain</p>

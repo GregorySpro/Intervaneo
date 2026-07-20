@@ -7,6 +7,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
 import { localized, getDeviceLocale } from '@/lib/localized';
+import { t } from '@/lib/i18n';
 import { StatusBadge, STATUS_BORDER_COLOR } from '@/components/StatusBadge';
 import { Intervention, InterventionStatus } from '@/types';
 import { useSocket } from '@/lib/socket';
@@ -81,7 +82,7 @@ export default function PlanningScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Planning</Text>
+        <Text style={styles.title}>{t('planning')}</Text>
         <Text style={styles.weekLabel}>{weekLabel}</Text>
       </View>
 

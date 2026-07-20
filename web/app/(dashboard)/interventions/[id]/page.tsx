@@ -40,6 +40,7 @@ export default function InterventionDetailPage() {
   const [statusLoading, setStatusLoading] = useState(false);
   const [uploadingPhotos, setUploadingPhotos] = useState(false);
   const [uploadingSignature, setUploadingSignature] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const signatureInputRef = useRef<HTMLInputElement>(null);
 
@@ -73,7 +74,7 @@ export default function InterventionDetailPage() {
   };
 
   const cancelIntervention = async () => {
-    if (!confirm(t('confirmCancel'))) return;
+    setConfirmCancelOpen(false);
     setStatusLoading(true);
     try {
       const { data } = await api.patch(`/interventions/${id}/status`, { status: 'CANCELLED' });
@@ -204,7 +205,7 @@ export default function InterventionDetailPage() {
           </button>
           {isManager && (
             <button
-              onClick={cancelIntervention}
+              onClick={() => setConfirmCancelOpen(true)}
               disabled={statusLoading}
               className="px-5 py-3 rounded-2xl font-bold text-sm border border-red-200 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-60"
             >
@@ -420,6 +421,31 @@ export default function InterventionDetailPage() {
           <p className="text-sm text-center py-4" style={{ color: '#B0ACA4' }}>{t('noSignature')}</p>
         )}
       </div>
+
+      {/* Cancel confirmation modal */}
+      {confirmCancelOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setConfirmCancelOpen(false)}>
+          <div className="bg-white rounded-2xl p-6 max-w-sm w-full mx-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-base font-bold mb-2" style={{ color: '#0D0F17' }}>{t('confirmCancel')}</h3>
+            <p className="text-sm mb-6" style={{ color: '#6B6864' }}>{t('confirmCancelBody')}</p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setConfirmCancelOpen(false)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold border border-[#E8E4DC] hover:bg-[#F3EFE8] transition-colors"
+                style={{ color: '#0D0F17' }}
+              >
+                {tCommon('cancel')}
+              </button>
+              <button
+                onClick={cancelIntervention}
+                className="px-4 py-2 rounded-xl text-sm font-bold text-white bg-red-500 hover:bg-red-600 transition-colors"
+              >
+                {t('cancelBtn')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

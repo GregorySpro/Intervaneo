@@ -11,6 +11,7 @@ import { InterventionsGateway } from '../gateway/interventions.gateway';
 import { TranslationService } from '../translation/translation.service';
 import { NotificationService } from '../notification/notification.service';
 import { CreateInterventionDto } from './dto/create-intervention.dto';
+import { UpdateInterventionDto } from './dto/update-intervention.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { JwtPayload } from '../common/types/jwt-payload.type';
 import { Role, InterventionStatus, Prisma } from '@prisma/client';
@@ -44,7 +45,12 @@ export class InterventionsService {
     private notification: NotificationService,
   ) {}
 
-  findAll(tenantId: string, filters: { status?: InterventionStatus; technicianId?: string }) {
+  findAll(
+    tenantId: string,
+    filters: { status?: InterventionStatus; technicianId?: string; page?: number; limit?: number },
+  ) {
+    const take = Math.min(filters.limit ?? 200, 500);
+    const skip = ((filters.page ?? 1) - 1) * take;
     return this.prisma.intervention.findMany({
       where: {
         tenantId,
@@ -57,6 +63,8 @@ export class InterventionsService {
         address: { select: { city: true, street: true } },
       },
       orderBy: { scheduledAt: 'asc' },
+      take,
+      skip,
     });
   }
 
@@ -111,6 +119,58 @@ export class InterventionsService {
       },
       include: INTERVENTION_INCLUDE,
     });
+  }
+
+  async update(tenantId: string, id: string, dto: UpdateInterventionDto, user: JwtPayload) {
+    const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
+    if (!intervention) throw new NotFoundException('Intervention introuvable');
+    if (user.role === Role.TECHNICIAN) throw new ForbiddenException();
+
+    const { address, ...data } = dto;
+
+    const updated = await this.prisma.intervention.update({
+      where: { id },
+      data: {
+        ...data,
+        ...(data.scheduledAt && { scheduledAt: new Date(data.scheduledAt) }),
+        ...(address && {
+          address: {
+            upsert: {
+              create: { street: address.street ?? '', city: address.city ?? '', postalCode: address.postalCode ?? '', country: address.country },
+              update: address,
+            },
+          },
+        }),
+      },
+      include: INTERVENTION_INCLUDE,
+    });
+
+    if (data.title || data.description) {
+      const i18n = await this.translation.translateIntervention(
+        updated.title,
+        updated.description,
+      );
+      if (i18n) {
+        return this.prisma.intervention.update({
+          where: { id },
+          data: {
+            titleI18n: i18n.titleI18n as Prisma.InputJsonValue,
+            ...(i18n.descriptionI18n && { descriptionI18n: i18n.descriptionI18n as Prisma.InputJsonValue }),
+          },
+          include: INTERVENTION_INCLUDE,
+        });
+      }
+    }
+
+    return updated;
+  }
+
+  async remove(tenantId: string, id: string, user: JwtPayload) {
+    if (user.role === Role.TECHNICIAN) throw new ForbiddenException();
+    const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
+    if (!intervention) throw new NotFoundException('Intervention introuvable');
+    await this.prisma.intervention.delete({ where: { id } });
+    return { deleted: id };
   }
 
   async changeStatus(
@@ -171,6 +231,8 @@ export class InterventionsService {
         void this.notification.notifyOnRoute(notifPayload);
       } else if (dto.status === InterventionStatus.COMPLETED) {
         void this.notification.notifyCompleted(notifPayload);
+      } else if (dto.status === InterventionStatus.CANCELLED) {
+        void this.notification.notifyCancelled(notifPayload);
       }
     }
 

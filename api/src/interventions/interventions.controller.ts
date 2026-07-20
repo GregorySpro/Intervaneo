@@ -24,6 +24,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import { JwtPayload } from '../common/types/jwt-payload.type';
 import { CreateInterventionDto } from './dto/create-intervention.dto';
+import { UpdateInterventionDto } from './dto/update-intervention.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
 import { InterventionStatus, Role } from '@prisma/client';
 
@@ -53,14 +54,17 @@ export class InterventionsController {
     @CurrentUser() user: JwtPayload,
     @Query('status') status?: InterventionStatus,
     @Query('technicianId') technicianId?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
   ) {
-    // Technicians can only see their own interventions
     const resolvedTechnicianId =
       user.role === Role.TECHNICIAN ? user.sub : technicianId;
 
     return this.interventionsService.findAll(user.tenantId, {
       status,
       technicianId: resolvedTechnicianId,
+      page: page ? parseInt(page, 10) : undefined,
+      limit: limit ? parseInt(limit, 10) : undefined,
     });
   }
 
@@ -73,6 +77,22 @@ export class InterventionsController {
   @Roles(Role.MANAGER)
   create(@CurrentUser() user: JwtPayload, @Body() dto: CreateInterventionDto) {
     return this.interventionsService.create(user.tenantId, dto, user.sub);
+  }
+
+  @Patch(':id')
+  @Roles(Role.MANAGER)
+  update(
+    @CurrentUser() user: JwtPayload,
+    @Param('id') id: string,
+    @Body() dto: UpdateInterventionDto,
+  ) {
+    return this.interventionsService.update(user.tenantId, id, dto, user);
+  }
+
+  @Delete(':id')
+  @Roles(Role.MANAGER)
+  remove(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
+    return this.interventionsService.remove(user.tenantId, id, user);
   }
 
   @Patch(':id/status')

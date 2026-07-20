@@ -5,6 +5,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api } from '@/lib/api';
+import { t, tClientCount } from '@/lib/i18n';
 import { Client } from '@/types';
 
 export default function ClientsScreen() {
@@ -38,8 +39,8 @@ export default function ClientsScreen() {
     <View style={[styles.root, { paddingTop: insets.top }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Clients</Text>
-        <Text style={styles.subtitle}>{clients.length} client{clients.length !== 1 ? 's' : ''}</Text>
+        <Text style={styles.title}>{t('clients')}</Text>
+        <Text style={styles.subtitle}>{tClientCount(clients.length)}</Text>
       </View>
 
       {/* Search */}
@@ -48,7 +49,7 @@ export default function ClientsScreen() {
           style={styles.searchInput}
           value={search}
           onChangeText={setSearch}
-          placeholder="🔍  Rechercher un client…"
+          placeholder={t('searchClients')}
           placeholderTextColor="rgba(255,255,255,0.3)"
         />
       </View>
@@ -65,7 +66,7 @@ export default function ClientsScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF5533" />}
           ListEmptyComponent={
             <View style={styles.center}>
-              <Text style={styles.emptyTxt}>Aucun client</Text>
+              <Text style={styles.emptyTxt}>{t('noClients')}</Text>
             </View>
           }
           renderItem={({ item }) => (
