@@ -1,11 +1,15 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { ActivityLogService } from '../activity-log/activity-log.service';
 import { CreateClientDto } from './dto/create-client.dto';
 import { UpdateClientDto } from './dto/update-client.dto';
 
 @Injectable()
 export class ClientsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private activityLog: ActivityLogService,
+  ) {}
 
   findAll(tenantId: string, search?: string, page?: number, limit?: number) {
     const take = Math.min(limit ?? 200, 500);
@@ -42,20 +46,25 @@ export class ClientsService {
     return client;
   }
 
-  create(tenantId: string, dto: CreateClientDto) {
-    return this.prisma.client.create({ data: { ...dto, tenantId } });
+  async create(tenantId: string, userId: string, dto: CreateClientDto) {
+    const client = await this.prisma.client.create({ data: { ...dto, tenantId } });
+    this.activityLog.log(tenantId, userId, 'client.created', 'client', client.id, { name: client.name });
+    return client;
   }
 
-  async update(tenantId: string, id: string, dto: UpdateClientDto) {
+  async update(tenantId: string, userId: string, id: string, dto: UpdateClientDto) {
     const client = await this.prisma.client.findFirst({ where: { id, tenantId } });
     if (!client) throw new NotFoundException('Client introuvable');
-    return this.prisma.client.update({ where: { id }, data: dto });
+    const updated = await this.prisma.client.update({ where: { id }, data: dto });
+    this.activityLog.log(tenantId, userId, 'client.updated', 'client', id, { name: client.name });
+    return updated;
   }
 
-  async remove(tenantId: string, id: string) {
+  async remove(tenantId: string, userId: string, id: string) {
     const client = await this.prisma.client.findFirst({ where: { id, tenantId } });
     if (!client) throw new NotFoundException('Client introuvable');
     await this.prisma.client.delete({ where: { id } });
+    this.activityLog.log(tenantId, userId, 'client.deleted', 'client', id, { name: client.name });
     return { deleted: id };
   }
 }

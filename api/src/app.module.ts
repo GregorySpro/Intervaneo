@@ -10,6 +10,7 @@ import { InterventionsModule } from './interventions/interventions.module';
 import { StripeModule } from './stripe/stripe.module';
 import { AdminModule } from './admin/admin.module';
 import { ActiveTenantMiddleware } from './common/middleware/active-tenant.middleware';
+import { ActivityLogModule } from './activity-log/activity-log.module';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { ActiveTenantMiddleware } from './common/middleware/active-tenant.middle
     InterventionsModule,
     StripeModule,
     AdminModule,
+    ActivityLogModule,
   ],
   providers: [
     {

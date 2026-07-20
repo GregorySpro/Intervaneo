@@ -47,7 +47,7 @@ export class ClientsController {
   @Post()
   @Roles(Role.MANAGER)
   create(@CurrentUser() user: JwtPayload, @Body() dto: CreateClientDto) {
-    return this.clientsService.create(user.tenantId, dto);
+    return this.clientsService.create(user.tenantId, user.sub, dto);
   }
 
   @Patch(':id')
@@ -57,12 +57,12 @@ export class ClientsController {
     @Param('id') id: string,
     @Body() dto: UpdateClientDto,
   ) {
-    return this.clientsService.update(user.tenantId, id, dto);
+    return this.clientsService.update(user.tenantId, user.sub, id, dto);
   }
 
   @Delete(':id')
   @Roles(Role.MANAGER)
   remove(@CurrentUser() user: JwtPayload, @Param('id') id: string) {
-    return this.clientsService.remove(user.tenantId, id);
+    return this.clientsService.remove(user.tenantId, user.sub, id);
   }
 }

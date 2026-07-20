@@ -3,9 +3,12 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   UseGuards,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
 import { UsersService } from './users.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -27,6 +30,17 @@ export class UsersController {
     return this.usersService.findMe(user);
   }
 
+  @Get('me/export')
+  exportMe(@CurrentUser() user: JwtPayload) {
+    return this.usersService.exportMe(user);
+  }
+
+  @Delete('me')
+  @HttpCode(HttpStatus.OK)
+  deleteMe(@CurrentUser() user: JwtPayload) {
+    return this.usersService.deleteMe(user);
+  }
+
   @Get()
   @Roles(Role.MANAGER)
   getAll(@CurrentUser() user: JwtPayload) {
@@ -36,7 +50,7 @@ export class UsersController {
   @Post('invite')
   @Roles(Role.MANAGER)
   invite(@CurrentUser() user: JwtPayload, @Body() dto: InviteUserDto) {
-    return this.usersService.invite(user.tenantId, dto);
+    return this.usersService.invite(user.tenantId, user.sub, dto);
   }
 
   @Patch(':id')

@@ -10,6 +10,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { InterventionsGateway } from '../gateway/interventions.gateway';
 import { TranslationService } from '../translation/translation.service';
 import { NotificationService } from '../notification/notification.service';
+import { ActivityLogService } from '../activity-log/activity-log.service';
 import { CreateInterventionDto } from './dto/create-intervention.dto';
 import { UpdateInterventionDto } from './dto/update-intervention.dto';
 import { ChangeStatusDto } from './dto/change-status.dto';
@@ -43,6 +44,7 @@ export class InterventionsService {
     private gateway: InterventionsGateway,
     private translation: TranslationService,
     private notification: NotificationService,
+    private activityLog: ActivityLogService,
   ) {}
 
   findAll(
@@ -107,6 +109,8 @@ export class InterventionsService {
       intervention.description,
     );
 
+    this.activityLog.log(tenantId, userId, 'intervention.created', 'intervention', intervention.id, { title: intervention.title });
+
     if (!i18n) return intervention;
 
     return this.prisma.intervention.update({
@@ -170,6 +174,7 @@ export class InterventionsService {
     const intervention = await this.prisma.intervention.findFirst({ where: { id, tenantId } });
     if (!intervention) throw new NotFoundException('Intervention introuvable');
     await this.prisma.intervention.delete({ where: { id } });
+    this.activityLog.log(tenantId, user.sub, 'intervention.deleted', 'intervention', id, { title: intervention.title });
     return { deleted: id };
   }
 
@@ -211,6 +216,8 @@ export class InterventionsService {
       },
       include: INTERVENTION_INCLUDE,
     });
+
+    this.activityLog.log(tenantId, user.sub, 'intervention.status_changed', 'intervention', id, { from: intervention.status, to: dto.status });
 
     // Broadcast via Socket.io
     this.gateway.broadcastStatusChange(tenantId, updated);

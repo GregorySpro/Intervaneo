@@ -5,9 +5,10 @@ import { InterventionsService } from './interventions.service';
 import { InterventionsGateway } from '../gateway/interventions.gateway';
 import { TranslationModule } from '../translation/translation.module';
 import { NotificationModule } from '../notification/notification.module';
+import { ActivityLogModule } from '../activity-log/activity-log.module';
 
 @Module({
-  imports: [JwtModule.register({}), TranslationModule, NotificationModule],
+  imports: [JwtModule.register({}), TranslationModule, NotificationModule, ActivityLogModule],
   controllers: [InterventionsController],
   providers: [InterventionsService, InterventionsGateway],
 })

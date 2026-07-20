@@ -23,6 +23,7 @@ model Tenant {
   users         User[]
   clients       Client[]
   interventions Intervention[]
+  activityLogs  ActivityLog[]
 
   @@map("tenants")
 }
@@ -51,6 +52,7 @@ model User {
   interventionsAssigned Intervention[]          @relation("AssignedTechnician")
   statusLogs            InterventionStatusLog[]
   refreshTokens         RefreshToken[]
+  activityLogs          ActivityLog[]
 
   @@unique([tenantId, email])
   @@map("users")
@@ -154,6 +156,24 @@ model InterventionPhoto {
   intervention Intervention @relation(fields: [interventionId], references: [id], onDelete: Cascade)
 
   @@map("intervention_photos")
+}
+
+// ─── Activity Log ─────────────────────────────────────────────────────────────
+model ActivityLog {
+  id        String   @id @default(cuid())
+  tenantId  String
+  userId    String
+  action    String
+  entity    String?
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@map("activity_logs")
 }
 
 // ─── Status Log ───────────────────────────────────────────────────────────────
